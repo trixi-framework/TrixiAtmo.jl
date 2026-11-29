@@ -1,5 +1,5 @@
 @testitem "Trixi.jl consistency: Euler bubble" setup=[Setup] tags=[
-    :trixi_consistency,
+    :misc_part1,
     :upstream
 ] begin
     using TrixiAtmo: CompressibleMoistEulerEquations2D

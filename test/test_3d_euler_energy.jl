@@ -5,7 +5,7 @@ end
 @testitem "Euler energy 3D: elixir_energy_baroclinic_instability" setup=[
     Setup,
     EulerEnergy3D
-] tags=[:euler_energy_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_energy_baroclinic_instability.jl"),
                         l2=[
