@@ -195,8 +195,8 @@ end
     # Check that the total mass and the total mass-weighted potential temperature are
     # conserved up to round-off errors
     for v in (1, 5)
-        integral_initial = Trixi.integrate((u, equations) -> u[v], ode.u0, semi)
-        integral_final = Trixi.integrate((u, equations) -> u[v], sol.u[end], semi)
+        integral_initial = Trixi.integrate((u, aux, equations) -> u[v], ode.u0, semi)
+        integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
         @test isapprox(integral_final, integral_initial, rtol = 1e-13)
     end
 
