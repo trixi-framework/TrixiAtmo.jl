@@ -87,3 +87,34 @@ end
     # on the ranks
     @test nelements(solver, semi.cache) % TrixiAtmo.nlayers(mesh) == 0
 end
+
+@testitem "MPI: elixir_potential_temperature_baroclinic_instability refined" setup=[Setup] tags=[:mpi] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "euler", "dry_air", "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        # Expected errors are exactly the same as in the serial test!
+                        l2=[
+                            0.0005970872705920791,
+                            0.038431289513025116,
+                            0.038632756816755355,
+                            0.017172852115585058,
+                            0.11904500311092245
+                        ],
+                        linf=[
+                            0.018453663392483888,
+                            0.5470388155796222,
+                            0.5996535815534287,
+                            0.4283854036100517,
+                            4.4675002320772705
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 1),
+                        initial_refinement_level=1, dt=20)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 1000)
+    # Check partitioning: the vertical Jacobian requires that the columns are kept together
+    # on the ranks
+    @test nelements(solver, semi.cache) % TrixiAtmo.nlayers(mesh) == 0
+end

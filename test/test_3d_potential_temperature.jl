@@ -167,6 +167,46 @@ end
                                                                     jacobian_cache, semi)
 end
 
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability refined" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        l2=[
+                            0.0005970872705920791,
+                            0.038431289513025116,
+                            0.038632756816755355,
+                            0.017172852115585058,
+                            0.11904500311092245
+                        ],
+                        linf=[
+                            0.018453663392483888,
+                            0.5470388155796222,
+                            0.5996535815534287,
+                            0.4283854036100517,
+                            4.4675002320772705
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 1),
+                        initial_refinement_level=1, dt=20)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+    # Two layers of elements per layer of trees
+    @test TrixiAtmo.nlayers(mesh) == 2
+
+    # Check that the total mass and the total mass-weighted potential temperature are
+    # conserved up to round-off errors, as on the mesh without refinement
+    for v in (1, 5)
+        integral_initial = Trixi.integrate((u, aux, equations) -> u[v], ode.u0, semi)
+        integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
+        @test isapprox(integral_final, integral_initial, rtol = 1e-13)
+    end
+end
+
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[
     Setup,
     EulerPotentialTemperature3D

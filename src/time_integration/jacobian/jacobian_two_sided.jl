@@ -183,8 +183,9 @@ use one thread per node, and the independent work per element (forward eliminati
 back-substitution) uses one thread per `(column, element)`.
 
 !!! note
-    The mesh must not be refined, since the elements of a column must be consecutive
-    with the lowest layer first. For parallel meshes, the columns must be kept on one rank
+    The mesh must be refined uniformly (`initial_refinement_level` in
+    [`P4estMeshCubedSphereTopography`](@ref)), since the layers of the columns must be
+    conforming. For parallel meshes, the columns must be kept on one rank
     (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)).
 """
 struct JacobianVerticalTwoSided{RealT <: Real}
@@ -279,20 +280,14 @@ function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, semi, u_ode)
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
     nelements_ = nelements(solver, cache)
-    # Compare the global numbers of elements and trees, since `nelements` is local to the
-    # MPI rank for parallel meshes
-    if Trixi.ncellsglobal(mesh) != Trixi.ntrees(mesh)
-        throw(ArgumentError("`JacobianVerticalTwoSided` requires a mesh " *
-                            "without refinement"))
-    end
     ncolumns = nnodes_^2 * nelements_ ÷ nlayers_
     RealT = eltype(cache.elements.node_coordinates)
 
     # The metric terms are computed on the CPU and moved to the storage type of the
     # semidiscretization
     storage = Trixi.storage_type(cache.elements)
-    check_vertical_ordering(nlayers_, semi)
-    index_maps = compute_element_index_maps(nlayers_, solver, cache)
+    index_maps = compute_element_index_maps(nlayers_, mesh, solver, cache)
+    check_vertical_ordering(nlayers_, semi, index_maps...)
     horizontal_index_of_element = Adapt.adapt(storage, index_maps[1])
     vertical_index_of_element = Adapt.adapt(storage, index_maps[2])
     vertical_direction_and_norm = Adapt.adapt(storage,
