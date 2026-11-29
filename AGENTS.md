@@ -136,11 +136,10 @@ defined in `test/runtests.jl` and providing the helpers from
 defined at the top of the corresponding test file and setting `EXAMPLES_DIR`)
 and its test group via `tags = [...]`. The value of the environment variable
 `TRIXI_TEST` selects the test items with the corresponding tag (see
-`test/runtests.jl`). Each test file has one tag that is its CI group (`euler_1d_2d`,
-`euler_3d`, `shallow_water`, `misc_part1`), plus `upstream` where applicable. CI runs all tests on Ubuntu, with one job per group and per special
-suite (`mpi`, `threaded`, `kernelabstractions`), and only `mpi` and `threaded` on
-macOS and Windows (see `.github/workflows/ci.yml`). `TRIXI_TEST=serial` runs all
-groups in one process.
+`test/runtests.jl`); CI runs all tests on Ubuntu, with the special suites `mpi`,
+`threaded`, and `kernelabstractions` in separate jobs (`TRIXI_TEST=serial`, `mpi`,
+`threaded`, `kernelabstractions`), and only `mpi` and `threaded` on macOS and Windows
+(see `.github/workflows/ci.yml`).
 
 ### The `run_agents` Julia project
 
@@ -222,7 +221,7 @@ Useful filters (`ti` has the fields `name`, `filename`, and `tags`):
 - substring: `ti -> occursin("elixir_hoeck_bubble", ti.name)`
 - one file (use sparingly, some files take minutes):
   `ti -> endswith(ti.filename, "test_2d_rainy_euler.jl")`
-- one tag: `ti -> :euler_1d_2d in ti.tags`
+- one tag: `ti -> :unit_fluxes in ti.tags`
 
 Notes:
 

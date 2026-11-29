@@ -5,7 +5,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_geostrophic_balance" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_geostrophic_balance.jl"),
                         l2=[
@@ -29,7 +29,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_rossby_haurwitz" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_rossby_haurwitz.jl"),
                         l2=[265.9818260977567, 0.17644364627357362, 0.2535621726719579],
@@ -46,7 +46,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_isolated_mountain" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_isolated_mountain.jl"),
                         l2=[13.18894432799001, 0.005698447961168719, 0.007624217062402512],
@@ -62,7 +62,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_unsteady_solid_body_rotation_ec" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_unsteady_solid_body_rotation_ec.jl"),
                         l2=[
@@ -88,7 +88,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_barotropic_instability" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_barotropic_instability.jl"),
                         l2=[21.08826693663232, 0.03006187671520436, 0.023421745045307123],
@@ -104,7 +104,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_well_balanced" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_well_balanced.jl"),
                         l2=[0.0, 0.0, 0.0], linf=[0.0, 0.0, 0.0],
@@ -119,7 +119,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_tri_barotropic_instability" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_tri_barotropic_instability.jl"),
                         l2=[
@@ -144,7 +144,7 @@ end
 @testitem "Shallow water 2D covariant: elixir_tri_unsteady_solid_body_rotation_ec" setup=[
     Setup,
     ShallowWaterCovariant2D
-] tags=[:shallow_water, :upstream] begin
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_tri_unsteady_solid_body_rotation_ec.jl"),
                         l2=[

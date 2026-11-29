@@ -2,7 +2,7 @@
     EXAMPLES_DIR = joinpath(examples_dir(), "euler")
 end
 
-@testitem "Rainy Euler 2D: convergence_test" setup=[Setup, RainyEuler2D] tags=[:euler_1d_2d] begin
+@testitem "Rainy Euler 2D: convergence_test" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "tests",
                                  "convergence_test.jl"),
                         l2=[
@@ -37,7 +37,7 @@ end
     end
 end
 
-@testitem "Rainy Euler 2D: elixir_hoeck_bubble moist" setup=[Setup, RainyEuler2D] tags=[:euler_1d_2d] begin
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble moist" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air", "buoyancy",
                                  "elixir_hoeck_bubble.jl"),
                         l2=[
@@ -74,7 +74,7 @@ end
     end
 end
 
-@testitem "Rainy Euler 2D: elixir_hoeck_bubble rainy" setup=[Setup, RainyEuler2D] tags=[:euler_1d_2d] begin
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble rainy" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "buoyancy",
                                  "elixir_hoeck_bubble.jl"),
                         l2=[
@@ -113,7 +113,7 @@ end
 
 # For unknown reasons, github's macos runners produce results exceeding the default
 # tolerance
-@testitem "Rainy Euler 2D: elixir_hoeck_bubble_diffusion rainy" setup=[Setup, RainyEuler2D] tags=[:euler_1d_2d] begin
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble_diffusion rainy" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "buoyancy",
                                  "elixir_hoeck_bubble_diffusion.jl"),
                         l2=[

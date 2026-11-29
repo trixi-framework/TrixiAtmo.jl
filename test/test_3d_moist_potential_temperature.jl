@@ -5,7 +5,7 @@ end
 @testitem "Euler moist potential temperature 3D: elixir_potential_temperature_kessler_baroclinic_instability" setup=[
     Setup,
     EulerMoistPotentialTemperature3D
-] tags=[:euler_3d] begin
+] tags=[:euler_moist_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_kessler_baroclinic_instability.jl"),
                         l2=[
@@ -49,7 +49,7 @@ end
 @testitem "Euler moist potential temperature 3D: elixir_potential_temperature_kessler_baroclinic_instability without FluxTurbo" setup=[
     Setup,
     EulerMoistPotentialTemperature3D
-] tags=[:euler_3d] begin
+] tags=[:euler_moist_potential_temperature_3d] begin
     # Rain water below 5 km and none above, such that the rain falls, evaporates, and
     # leaves the domain through the lower boundary
     function initial_condition_rain(x, t, equations)
