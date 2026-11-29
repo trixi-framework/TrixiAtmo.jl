@@ -40,6 +40,7 @@ jobs:
           - mpi
           - threaded
           - kernelabstractions
+          - kernelabstractions_mpi
         include:
           - version: '1.10'
             os: macos-latest

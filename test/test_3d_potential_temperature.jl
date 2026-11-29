@@ -167,6 +167,80 @@ end
                                                                     jacobian_cache, semi)
 end
 
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability refined" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        l2=[
+                            0.0005970872705920791,
+                            0.038431289513025116,
+                            0.038632756816755355,
+                            0.017172852115585058,
+                            0.11904500311092245
+                        ],
+                        linf=[
+                            0.018453663392483888,
+                            0.5470388155796222,
+                            0.5996535815534287,
+                            0.4283854036100517,
+                            4.4675002320772705
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 1),
+                        initial_refinement_level=1, dt=20)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+    # Two layers of elements per layer of trees
+    @test TrixiAtmo.nlayers(mesh) == 2
+
+    # Check that the total mass and the total mass-weighted potential temperature are
+    # conserved up to round-off errors, as on the mesh without refinement
+    for v in (1, 5)
+        integral_initial = Trixi.integrate((u, aux, equations) -> u[v], ode.u0, semi)
+        integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
+        @test isapprox(integral_final, integral_initial, rtol = 1e-13)
+    end
+
+    # The vertical Jacobian requires the same refinement level in all elements. Mark cells
+    # for `Trixi.refine!` (> 0) and `Trixi.coarsen!` (< 0) as the AMR callback does.
+    function mark_cells!(mesh, lambda)
+        iter_volume_c = Trixi.cfunction(Trixi.copy_to_quad_iter_volume, Val(3))
+        Trixi.iterate_p4est(mesh.p4est, lambda; iter_volume_c = iter_volume_c)
+        return nothing
+    end
+    function create_cache_jacobian_on(mesh)
+        semi_ = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
+                                             source_terms = source_terms_coriolis,
+                                             boundary_conditions = boundary_conditions,
+                                             aux_field = aux_field)
+        u_ode = Trixi.compute_coefficients(first(ode.tspan), semi_)
+        return TrixiAtmo.create_cache_jacobian(jacobian, semi_, u_ode)
+    end
+    # One refined element: the number of elements is not that of a uniform refinement
+    ncells_uniform = Trixi.ncells(mesh)
+    lambda = zeros(Int, ncells_uniform)
+    lambda[1] = 1
+    mark_cells!(mesh, lambda)
+    Trixi.refine!(mesh)
+    @test Trixi.ncells(mesh) == ncells_uniform + 7
+    @test_throws ArgumentError create_cache_jacobian_on(mesh)
+    # Additionally one coarsened tree: the number of elements is that of a uniform
+    # refinement, but the elements have different levels
+    trees = Trixi.unsafe_wrap_sc(Trixi.p8est_tree_t, mesh.p4est.trees)
+    offset = trees[2].quadrants_offset
+    lambda = zeros(Int, Trixi.ncells(mesh))
+    lambda[(offset + 1):(offset + 8)] .= -1
+    mark_cells!(mesh, lambda)
+    Trixi.coarsen!(mesh)
+    @test Trixi.ncells(mesh) == ncells_uniform
+    @test_throws ArgumentError create_cache_jacobian_on(mesh)
+end
+
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[
     Setup,
     EulerPotentialTemperature3D

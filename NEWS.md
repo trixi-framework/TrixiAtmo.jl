@@ -8,6 +8,8 @@ for human readability.
 ## Changes in the v0.2 lifecycle
 
 #### Added
+- `JacobianVerticalTwoSided` supports uniformly refined meshes, e.g., a
+  `P4estMeshCubedSphereTopography` with `initial_refinement_level > 0`.
 
 #### Changed
 
