@@ -809,8 +809,8 @@ Base.@propagate_inbounds function eliminate_interior_per_element!(x_rho_theta, x
 end
 
 # Add `-C A^{-1} b` of the column `b` of `B` of the boundary unknown `index_local` of
-# element `layer` to `schur_band`. On entry, `x_rho`, `x_rho_theta`, and `x_rho_w` are set up
-# as described in `eliminate_interior_per_element!` by the caller
+# element `layer` to `schur_band`. On entry, `x_rho`, `x_rho_theta`, and `x_rho_w` are set
+# up as described in `eliminate_interior_per_element!` by the caller
 # (`schur_complement_boundary_per_element!`), which skips the terms that vanish for the
 # columns of `rho_theta`.
 Base.@propagate_inbounds function schur_complement_boundary_unknown!(schur_band, x_rho,

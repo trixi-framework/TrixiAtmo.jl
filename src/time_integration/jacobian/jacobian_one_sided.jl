@@ -17,7 +17,7 @@
     JacobianVerticalOneSided(; c = 340)
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
-gravity) of the [`CompressibleEulerPotentialTemperatureEquationsWithGravity3D`](@ref) on a
+gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
@@ -87,9 +87,9 @@ since the central part of the LMARS flux cancels the boundary term of the deriva
 
 `B` connects the local DOFs to the edge `rho_w_M`/`rho_theta_M` of the same element (dense
 LGL coupling) and, through the LMARS flux at the lower interface, the first node of the
-element to the edge `rho_w_M`/`rho_theta_M` of the element below. `C` connects the edge DOFs to the local
-`rho_w`/`rho_theta` of the same element (dense LGL coupling) and, through the LMARS flux at
-the upper interface, to the first node of the element above.
+element to the edge `rho_w_M`/`rho_theta_M` of the element below. `C` connects the edge
+DOFs to the local `rho_w`/`rho_theta` of the same element (dense LGL coupling) and, through
+the LMARS flux at the upper interface, to the first node of the element above.
 
 `D` is block-diagonal with 3x3 blocks: the edge DOFs of an element couple only to each
 other (gravity, the LGL coupling and the dissipation of the pressure at the wall, and the
@@ -177,8 +177,8 @@ struct JacobianVerticalOneSidedCache{NLAYERS, NNODES, RealT <: Real, BackendType
     schur_element::ArrayRealT4
     # Global Schur complement `S`, a block-tridiagonal matrix with the diagonal blocks
     # `[column, row, column_block, layer]` and the blocks below and above the diagonal
-    # without their first, vanishing, column, `[column, row, column_block - 1, layer]`, where
-    # `schur_lower[:, :, :, layer]` is the block `(layer + 1, layer)` and
+    # without their first, vanishing, column, `[column, row, column_block - 1, layer]`,
+    # where `schur_lower[:, :, :, layer]` is the block `(layer + 1, layer)` and
     # `schur_upper[:, :, :, layer]` the block `(layer, layer + 1)`
     schur_diagonal::ArrayRealT4
     schur_lower::ArrayRealT4
@@ -239,9 +239,9 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalOneSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
+    if !(equations isa CompressibleEulerPotentialTemperatureEquations3D)
         throw(ArgumentError("`JacobianVerticalOneSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquationsWithGravity3D`"))
+                            "`CompressibleEulerPotentialTemperatureEquations3D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
@@ -324,17 +324,17 @@ function update_jacobian!(jacobian::JacobianVerticalOneSidedCache, u_ode, semi,
     (; backend, u_vertical) = jacobian
     u = wrap_array(u_ode, semi)
 
-    @trixi_timeit_ext backend timer() "copy state" copy_state_to_columns!(backend,
-                                                                          u_vertical,
-                                                                          u, jacobian,
-                                                                          semi)
+    @trixi_timeit_ext backend timer() "copy state" state2columns!(backend,
+                                                                  u_vertical,
+                                                                  u, jacobian,
+                                                                  semi)
     @trixi_timeit_ext backend timer() "fill Jacobian" fill_jacobian!(backend, jacobian,
                                                                      semi.equations,
                                                                      gamma_dt)
     @trixi_timeit_ext backend timer() "boundary Schur complement" schur_complement_boundary!(backend,
                                                                                              jacobian,
                                                                                              gamma_dt)
-    @trixi_timeit_ext backend timer() "block LU" lu_block!(backend, jacobian)
+    @trixi_timeit_ext backend timer() "block LU" lu_block!(backend, jacobian, gamma_dt)
 
     return nothing
 end
@@ -344,11 +344,11 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, semi, g
     (; backend, u_vertical) = jacobian
     b = wrap_array(b_ode, semi)
 
-    @trixi_timeit_ext backend timer() "copy right-hand side" copy_rhs_to_columns!(backend,
-                                                                                  u_vertical,
-                                                                                  b,
-                                                                                  jacobian,
-                                                                                  semi)
+    @trixi_timeit_ext backend timer() "copy right-hand side" b2columns!(backend,
+                                                                        u_vertical,
+                                                                        b,
+                                                                        jacobian,
+                                                                        semi)
 
     # Right-hand side of the condensed system, `schur_rhs = b_D - C * A^{-1} * b_A`
     @trixi_timeit_ext backend timer() "forward substitution" ldiv_interior_forward!(backend,
@@ -356,7 +356,8 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, semi, g
                                                                                     u_vertical,
                                                                                     gamma_dt)
 
-    @trixi_timeit_ext backend timer() "block solve" ldiv_block!(backend, jacobian)
+    @trixi_timeit_ext backend timer() "block solve" ldiv_block!(backend, jacobian,
+                                                                gamma_dt)
 
     # Solution of the degrees of freedom in the nodes `1, ..., M-1` from the edge ones
     @trixi_timeit_ext backend timer() "backward substitution" ldiv_interior_backward!(backend,
@@ -364,12 +365,12 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, semi, g
                                                                                       u_vertical,
                                                                                       gamma_dt)
 
-    @trixi_timeit_ext backend timer() "copy solution" copy_solution_from_columns!(backend,
-                                                                                  b,
-                                                                                  u_vertical,
-                                                                                  jacobian,
-                                                                                  semi,
-                                                                                  gamma_dt)
+    @trixi_timeit_ext backend timer() "copy solution" columns2solution!(backend,
+                                                                        b,
+                                                                        u_vertical,
+                                                                        jacobian,
+                                                                        semi,
+                                                                        gamma_dt)
 
     return nothing
 end
@@ -490,8 +491,7 @@ Base.@propagate_inbounds function fill_jacobian_one_sided_per_element!(schur_ele
                                                                        speed_of_sound,
                                                                        inv_speed_of_sound,
                                                                        inv_boundary_weight,
-                                                                       dp_factor,
-                                                                       dp_exponent,
+                                                                       equations,
                                                                        inv_gamma_dt,
                                                                        gamma_dt,
                                                                        ::Val{NLAYERS},
@@ -504,10 +504,9 @@ Base.@propagate_inbounds function fill_jacobian_one_sided_per_element!(schur_ele
     RealT = eltype(u_vertical)
     zero_ = zero(RealT)
     for i in 1:NNODES
-        theta_element[i] = u_vertical[column, 3, i, layer] /
-                           u_vertical[column, 1, i, layer]
-        dp_drho_theta_element[i] = dp_factor *
-                                   u_vertical[column, 3, i, layer]^dp_exponent
+        u_vertical_node = get_column_node_vars(u_vertical, column, i, layer)
+        theta_element[i], dp_drho_theta_element[i] = hevi_pressure_derivative(u_vertical_node,
+                                                                              equations)
         theta[column, i, layer] = theta_element[i]
         dp_drho_theta[column, i, layer] = dp_drho_theta_element[i]
     end
@@ -521,10 +520,8 @@ Base.@propagate_inbounds function fill_jacobian_one_sided_per_element!(schur_ele
         a33_1 = inv_gamma_dt +
                 metric_factor[column, 1, layer] * speed_of_sound * inv_boundary_weight
     else
-        theta_ll = u_vertical[column, 3, NNODES, layer - 1] /
-                   u_vertical[column, 1, NNODES, layer - 1]
-        dp_drho_theta_ll = dp_factor *
-                           u_vertical[column, 3, NNODES, layer - 1]^dp_exponent
+        u_vertical_ll = get_column_node_vars(u_vertical, column, NNODES, layer - 1)
+        theta_ll, dp_drho_theta_ll = hevi_pressure_derivative(u_vertical_ll, equations)
         factor_ll = 0.5f0 * metric_factor[column, NNODES, layer - 1] *
                     inv_boundary_weight
         factor_rr = 0.5f0 * metric_factor[column, 1, layer] * inv_boundary_weight
@@ -581,8 +578,8 @@ Base.@propagate_inbounds function fill_jacobian_one_sided_per_element!(schur_ele
         # the layer above as `rr`; the central part cancels the boundary term of the
         # derivative. These are the counterparts in the rows of `ll` of `A12[1, 1]`,
         # `A33[1, 1]`, and `A22[1, 1]` in `lower_interface_entries`.
-        theta_rr = u_vertical[column, 3, 1, layer + 1] /
-                   u_vertical[column, 1, 1, layer + 1]
+        u_vertical_rr = get_column_node_vars(u_vertical, column, 1, layer + 1)
+        theta_rr, _ = hevi_pressure_derivative(u_vertical_rr, equations)
         theta_interface = 0.5f0 * (theta_M + theta_rr)
         factor_ll = 0.5f0 * metric_factor_M * inv_boundary_weight
         d12 = zero_
@@ -634,7 +631,7 @@ end
                                                                  speed_of_sound,
                                                                  inv_speed_of_sound,
                                                                  inv_boundary_weight,
-                                                                 dp_factor, dp_exponent,
+                                                                 equations,
                                                                  inv_gamma_dt, gamma_dt,
                                                                  ::Val{NLAYERS},
                                                                  ::Val{NNODES}) where {
@@ -651,7 +648,7 @@ end
                                          u_vertical, metric_factor, gravity,
                                          derivative_hat, speed_of_sound,
                                          inv_speed_of_sound, inv_boundary_weight,
-                                         dp_factor, dp_exponent, inv_gamma_dt, gamma_dt,
+                                         equations, inv_gamma_dt, gamma_dt,
                                          Val(NLAYERS), Val(NNODES), column, layer)
 end
 
@@ -663,8 +660,6 @@ function fill_jacobian!(backend::Backend, jacobian::JacobianVerticalOneSidedCach
     speed_of_sound = jacobian.speed_of_sound
     nnodes_ = nnodes(jacobian)
     nlayers_ = nlayers(jacobian)
-    dp_factor = equations.gamma * equations.K
-    dp_exponent = equations.gamma - 1
     inv_speed_of_sound = inv(speed_of_sound)
     inv_gamma_dt = inv(gamma_dt)
     # Explicit bounds check, which allows us to assume inbounds access in the kernel
@@ -673,8 +668,8 @@ function fill_jacobian!(backend::Backend, jacobian::JacobianVerticalOneSidedCach
     kernel! = fill_jacobian_one_sided_KAkernel!(backend)
     kernel!(schur_element, schur_diagonal, schur_lower, schur_upper, theta,
             dp_drho_theta, u_vertical, metric_factor, gravity, derivative_hat,
-            speed_of_sound, inv_speed_of_sound, inv_boundary_weight, dp_factor,
-            dp_exponent, inv_gamma_dt, gamma_dt, Val(nlayers_), Val(nnodes_);
+            speed_of_sound, inv_speed_of_sound, inv_boundary_weight, equations,
+            inv_gamma_dt, gamma_dt, Val(nlayers_), Val(nnodes_);
             ndrange = (ncolumns, nlayers_), layer_kernel_workgroupsize()...)
     return nothing
 end
@@ -684,16 +679,17 @@ end
 # eliminated with the local Schur complements `schur_element`, to the block-tridiagonal
 # matrix `schur_diagonal`, `schur_lower`, `schur_upper`
 
-# Solve `A_e x = b` with the local Schur complement `S_e` for the right-hand sides `b` in the
-# columns `r` of `x_rho_theta[:, r]` and `x_rho_w[:, r]` (a vector is a single column),
+# Solve `A_e x = b` with the local Schur complement `S_e` for the right-hand sides `b` in
+# the columns `r` of `x_rho_theta[:, r]` and `x_rho_w[:, r]` (a vector is a single column),
 # which are solved together so that the entries of `A_e` and `S_e` are loaded once. With
 # the blocks `A_ij` of `A_e`, `x` follows from
-#   S_e x_rho_w = b_rho_w - A31 A11^{-1} b_rho - (A32 - A31 A11^{-1} A12) A22^{-1} b_rho_theta,
+#   S_e x_rho_w = b_rho_w - A31 A11^{-1} b_rho
+#                 - (A32 - A31 A11^{-1} A12) A22^{-1} b_rho_theta,
 #   x_rho_theta = A22^{-1} (b_rho_theta - A23 x_rho_w).
 # On entry, `x_rho_theta` holds `b_rho_theta` and `x_rho_w` holds
 # `b_rho_w - A31 A11^{-1} b_rho`. Both are overwritten by the components of `x`. The density
-# `x_rho` is not needed, since `C` does not couple to the density
-# in the nodes `1, ..., M-1`.
+# is not computed, since `C` does not couple to the density in the nodes `1, ..., M-1`;
+# the backward substitution computes it from `x`.
 Base.@propagate_inbounds function eliminate_local!(x_rho_theta, x_rho_w,
                                                    schur_element, gravity, theta,
                                                    dp_drho_theta, metric_factor,
@@ -943,21 +939,21 @@ end
 ###############################################################################
 # Block LU factorization of the boundary Schur complement and the corresponding solve.
 # Only the equations of the edge DOFs of its own layer depend on `rho_M` (`u`), since the
-# first column of the blocks off the diagonal vanishes and the entry of `rho_theta_M` and
-# `rho_M` of the diagonal block is zero. Thus, eliminating `u` from the row of `rho_w_M` of
-# each diagonal block `S_ii` with the multiplier `m = S_ii[2, 1] / S_ii[1, 1]` leaves a
-# block-tridiagonal system with 2x2 blocks for `v = (rho_w_M, rho_theta_M)`, which is
-# factorized by a block LU without pivoting:
+# first column of the blocks off the diagonal vanishes and the entry `S_ii[3, 1]` (row
+# `rho_theta_M`, column `rho_M`) of the diagonal block is zero. Thus, eliminating `u` from
+# the row of `rho_w_M` of each diagonal block `S_ii` with the multiplier
+# `m = S_ii[2, 1] / S_ii[1, 1]`, where `S_ii[1, 1] = 1 / gamma_dt` since the column of
+# `rho_M` of `B` vanishes, leaves a block-tridiagonal system with 2x2 blocks for
+# `v = (rho_w_M, rho_theta_M)`, which is factorized by a block LU without pivoting:
 #   T_1' = T_1, L_i' = L_i T_{i-1}'^{-1}, T_i' = T_i - L_i' U_{i-1},
 # where `T_i`, `L_i`, and `U_i` are the 2x2 blocks of `v` on, below, and above the diagonal
-# after the elimination of `u`. Afterward, `u` follows from the first row of each diagonal
-# block.
+# after the elimination of `u`. Afterward, `u` follows from the first row of each block
+# row.
 
-# Multiplier `m` of the elimination of `u` in the diagonal block `layer` and the inverse of
-# its pivot `S_ii[1, 1]`
-Base.@propagate_inbounds function multiplier_rho_M(schur_diagonal, column, layer)
-    inv_pivot = inv(schur_diagonal[column, 1, 1, layer])
-    return schur_diagonal[column, 2, 1, layer] * inv_pivot, inv_pivot
+# Multiplier `m` of the elimination of `u` in the diagonal block `layer`
+Base.@propagate_inbounds function multiplier_rho_M(schur_diagonal, gamma_dt,
+                                                   column, layer)
+    return gamma_dt * schur_diagonal[column, 2, 1, layer]
 end
 
 # 2x2 block of `v` of the diagonal block `layer` after the elimination of `u` with the
@@ -999,9 +995,9 @@ end
 Base.@propagate_inbounds function lu_block_per_column!(lu_inv_diagonal, lu_lower,
                                                        lu_upper, schur_diagonal,
                                                        schur_lower, schur_upper,
-                                                       ::Val{NLAYERS},
+                                                       gamma_dt, ::Val{NLAYERS},
                                                        column) where {NLAYERS}
-    m, _ = multiplier_rho_M(schur_diagonal, column, 1)
+    m = multiplier_rho_M(schur_diagonal, gamma_dt, column, 1)
     inv_diagonal = inv(block_diagonal_2x2(schur_diagonal, m, column, 1))
     store_block_2x2!(lu_inv_diagonal, inv_diagonal, column, 1)
     for layer in 2:NLAYERS
@@ -1010,7 +1006,7 @@ Base.@propagate_inbounds function lu_block_per_column!(lu_inv_diagonal, lu_lower
         upper = block_offdiagonal_2x2(schur_upper, m, column, layer - 1)
         store_block_2x2!(lu_upper, upper, column, layer - 1)
 
-        m, _ = multiplier_rho_M(schur_diagonal, column, layer)
+        m = multiplier_rho_M(schur_diagonal, gamma_dt, column, layer)
         lower = block_offdiagonal_2x2(schur_lower, m, column, layer - 1) *
                 inv_diagonal
         store_block_2x2!(lu_lower, lower, column, layer - 1)
@@ -1024,22 +1020,22 @@ end
 @kernel inbounds=true function lu_block_KAkernel!(lu_inv_diagonal, lu_lower, lu_upper,
                                                   @Const(schur_diagonal),
                                                   @Const(schur_lower),
-                                                  @Const(schur_upper),
+                                                  @Const(schur_upper), gamma_dt,
                                                   ::Val{NLAYERS}) where {NLAYERS}
     column = @index(Global)
 
     lu_block_per_column!(lu_inv_diagonal, lu_lower, lu_upper, schur_diagonal,
-                         schur_lower, schur_upper, Val(NLAYERS), column)
+                         schur_lower, schur_upper, gamma_dt, Val(NLAYERS), column)
 end
 
-function lu_block!(backend::Backend, jacobian::JacobianVerticalOneSidedCache)
+function lu_block!(backend::Backend, jacobian::JacobianVerticalOneSidedCache, gamma_dt)
     (; lu_inv_diagonal, lu_lower, lu_upper, schur_diagonal, schur_lower, schur_upper,
     ncolumns) = jacobian
     # Explicit bounds check, which allows us to assume inbounds access in the kernel
     @boundscheck check_axes_columns(jacobian)
     kernel! = lu_block_KAkernel!(backend)
     kernel!(lu_inv_diagonal, lu_lower, lu_upper,
-            schur_diagonal, schur_lower, schur_upper, Val(nlayers(jacobian));
+            schur_diagonal, schur_lower, schur_upper, gamma_dt, Val(nlayers(jacobian));
             ndrange = ncolumns, column_kernel_workgroupsize()...)
     return nothing
 end
@@ -1049,13 +1045,13 @@ end
 Base.@propagate_inbounds function ldiv_block_per_column!(b, lu_inv_diagonal, lu_lower,
                                                          lu_upper, schur_diagonal,
                                                          schur_lower, schur_upper,
-                                                         ::Val{NLAYERS},
+                                                         gamma_dt, ::Val{NLAYERS},
                                                          column) where {NLAYERS}
     # Elimination of `u` and forward substitution
     v_previous = zero(SVector{2, eltype(b)})
     for layer in 1:NLAYERS
         offset = 3 * (layer - 1)
-        m, _ = multiplier_rho_M(schur_diagonal, column, layer)
+        m = multiplier_rho_M(schur_diagonal, gamma_dt, column, layer)
         b[column, offset + 2] -= m * b[column, offset + 1]
         v = SVector(b[column, offset + 2], b[column, offset + 3])
         if layer > 1
@@ -1093,8 +1089,7 @@ Base.@propagate_inbounds function ldiv_block_per_column!(b, lu_inv_diagonal, lu_
             u -= schur_lower[column, 1, 1, layer - 1] * b[column, offset - 1] +
                  schur_lower[column, 1, 2, layer - 1] * b[column, offset]
         end
-        _, inv_pivot = multiplier_rho_M(schur_diagonal, column, layer)
-        b[column, offset + 1] = inv_pivot * u
+        b[column, offset + 1] = gamma_dt * u
     end
     return nothing
 end
@@ -1103,23 +1098,24 @@ end
                                                     @Const(lu_lower), @Const(lu_upper),
                                                     @Const(schur_diagonal),
                                                     @Const(schur_lower),
-                                                    @Const(schur_upper),
+                                                    @Const(schur_upper), gamma_dt,
                                                     ::Val{NLAYERS}) where {NLAYERS}
     column = @index(Global)
 
     ldiv_block_per_column!(schur_rhs, lu_inv_diagonal, lu_lower, lu_upper,
                            schur_diagonal, schur_lower, schur_upper,
-                           Val(NLAYERS), column)
+                           gamma_dt, Val(NLAYERS), column)
 end
 
-function ldiv_block!(backend::Backend, jacobian::JacobianVerticalOneSidedCache)
+function ldiv_block!(backend::Backend, jacobian::JacobianVerticalOneSidedCache,
+                     gamma_dt)
     (; schur_rhs, lu_inv_diagonal, lu_lower, lu_upper, schur_diagonal, schur_lower,
     schur_upper, ncolumns) = jacobian
     # Explicit bounds check, which allows us to assume inbounds access in the kernel
     @boundscheck check_axes_columns(jacobian)
     kernel! = ldiv_block_KAkernel!(backend)
     kernel!(schur_rhs, lu_inv_diagonal, lu_lower, lu_upper,
-            schur_diagonal, schur_lower, schur_upper, Val(nlayers(jacobian));
+            schur_diagonal, schur_lower, schur_upper, gamma_dt, Val(nlayers(jacobian));
             ndrange = ncolumns, column_kernel_workgroupsize()...)
     return nothing
 end

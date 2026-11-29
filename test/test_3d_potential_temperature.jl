@@ -180,16 +180,14 @@ end
                             0.05144411394023726,
                             0.05238807358575555,
                             0.012609443441337428,
-                            0.8067575925333563,
-                            570.8566086563927
+                            0.8067575925333563
                         ],
                         linf=[
                             0.021751907036954288,
                             0.8297225783677513,
                             1.2589734934841315,
                             0.9103791727770297,
-                            4.833051748224818,
-                            1704.147344700992
+                            4.833051748224818
                         ],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
                         dt=20, jacobian=JacobianVerticalOneSided(c = 340))
@@ -240,8 +238,8 @@ end
             x1 = Trixi.wrap_array(x_one_sided, semi)
             x2 = Trixi.wrap_array(x_two_sided, semi)
             # Compare the variables separately, since they have very different magnitudes.
-            # The condensations differ only in the order of the operations, and the
-            # relative differences of the solutions are below 10 times the machine epsilon.
+            # The condensations differ only in the order of the operations, so the
+            # solutions agree up to round-off errors.
             for v in 1:5
                 @test isapprox(view(x1, v, ..), view(x2, v, ..), rtol = 1000 * eps(RealT))
             end
