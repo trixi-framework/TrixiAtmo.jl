@@ -5,7 +5,7 @@ end
 @testitem "Euler internal energy 2D: elixir_internal_energy_inertia_gravity_waves" setup=[
     Setup,
     EulerInternalEnergy2D
-] tags=[:euler_internal_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_internal_energy_inertia_gravity_waves.jl"),
                         l2=[
