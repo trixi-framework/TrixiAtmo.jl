@@ -985,10 +985,9 @@ end
 # where `A` is the block of the interior and `D` the block of the boundary degrees of
 # freedom
 
-# Entries of `schur_rhs` of element `layer` of the column `column`, following the
-# implementation in CGDycore.jl by Oswald Knoth
-# (https://github.com/CliMA/CGDycore.jl). `x_rho`, `x_rho_theta`, and `x_rho_w` hold the
-# components of `A^{-1} b_A` of the three variables, see `eliminate_interior_per_element!`.
+# Entries of `schur_rhs` of element `layer` of the column `column`. `x_rho`,
+# `x_rho_theta`, and `x_rho_w` hold the components of `A^{-1} b_A` of the three variables,
+# see `eliminate_interior_per_element!`.
 Base.@propagate_inbounds function ldiv_interior_forward_per_element!(schur_rhs, x_rho,
                                                                      x_rho_theta,
                                                                      x_rho_w,
