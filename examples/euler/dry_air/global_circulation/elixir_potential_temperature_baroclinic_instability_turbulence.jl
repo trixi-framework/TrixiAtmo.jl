@@ -17,10 +17,10 @@ viscosity_horizontal = 1.0e5
 viscosity_vertical = 1.0
 turbulence = HorizontalVerticalTurbulence(ConstantEddyViscosity(viscosity_horizontal),
                                           ConstantEddyViscosity(viscosity_vertical))
-equations = CompressibleEulerPotentialTemperatureEquationsWithGravity3D(c_p = 1004,
-                                                                        c_v = 717,
-                                                                        gravity = EARTH_GRAVITATIONAL_ACCELERATION,
-                                                                        turbulence = turbulence)
+equations = CompressibleEulerPotentialTemperatureEquations3D(c_p = 1004,
+                                                             c_v = 717,
+                                                             gravity = EARTH_GRAVITATIONAL_ACCELERATION,
+                                                             turbulence = turbulence)
 equations_parabolic = TurbulentDiffusion3D(equations)
 
 initial_condition = initial_condition_baroclinic_instability

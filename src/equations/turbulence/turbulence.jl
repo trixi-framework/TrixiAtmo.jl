@@ -1,5 +1,5 @@
 # Turbulence models of the equations with gravity on the sphere, e.g.,
-# `CompressibleEulerPotentialTemperatureEquationsWithGravity3D` and
+# `CompressibleEulerPotentialTemperatureEquations3D` and
 # `CompressibleEulerMoistPotentialTemperatureEquations3D`, whose turbulent fluxes are the
 # parabolic terms of `TurbulentDiffusion3D`. A model only sees the specific variables of
 # `cons2specific`, their gradients, and the upward unit vector `k`, such that it does not

@@ -6,7 +6,7 @@
 
 Turbulent fluxes of the turbulence model `equations.turbulence`, e.g., a
 [`HorizontalVerticalTurbulence`](@ref), of the
-[`CompressibleEulerPotentialTemperatureEquationsWithGravity3D`](@ref) or the
+[`CompressibleEulerPotentialTemperatureEquations3D`](@ref) or the
 [`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref), used as parabolic terms of a
 `SemidiscretizationHyperbolicParabolic`,
 ```math
@@ -45,7 +45,7 @@ struct TurbulentDiffusion3D{E, NVARS} <:
     equations_hyperbolic::E
 end
 
-function TurbulentDiffusion3D(equations::Union{CompressibleEulerPotentialTemperatureEquationsWithGravity3D,
+function TurbulentDiffusion3D(equations::Union{CompressibleEulerPotentialTemperatureEquations3D,
                                                CompressibleEulerMoistPotentialTemperatureEquations3D})
     if !(equations.turbulence isa HorizontalVerticalTurbulence)
         throw(ArgumentError("`TurbulentDiffusion3D` requires equations with a " *
@@ -77,7 +77,7 @@ the moisture variables. These are the gradient variables of
 [`TurbulentDiffusion3D`](@ref).
 """
 @inline function cons2specific(u,
-                               equations::Union{CompressibleEulerPotentialTemperatureEquationsWithGravity3D,
+                               equations::Union{CompressibleEulerPotentialTemperatureEquations3D,
                                                 CompressibleEulerMoistPotentialTemperatureEquations3D})
     rho = u[1]
     return SVector(rho, ntuple(i -> u[i + 1] / rho, Val(nvariables(equations) - 1))...)

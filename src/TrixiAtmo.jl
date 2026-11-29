@@ -76,17 +76,14 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerPotentialTemperatureEquations1D,
        CompressibleEulerPotentialTemperatureEquations2D,
        CompressibleEulerPotentialTemperatureEquations3D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity1D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity2D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity3D,
        CompressibleEulerMoistPotentialTemperatureEquations3D,
        KesslerMicrophysics,
        TurbulentDiffusion3D, NoTurbulence, HorizontalVerticalTurbulence,
        ConstantEddyViscosity,
-       CompressibleEulerEnergyEquationsWithGravity2D,
-       CompressibleEulerEnergyEquationsWithGravity3D,
-       CompressibleEulerInternalEnergyEquationsWithGravity2D,
-       CompressibleEulerVectorInvariantEquationsWithGravity3D
+       CompressibleEulerEnergyEquations2D,
+       CompressibleEulerEnergyEquations3D,
+       CompressibleEulerInternalEnergyEquations2D,
+       CompressibleEulerVectorInvariantEquations3D
 
 export GlobalCartesianCoordinates, GlobalSphericalCoordinates
 
