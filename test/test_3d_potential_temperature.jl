@@ -205,6 +205,40 @@ end
         integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
         @test isapprox(integral_final, integral_initial, rtol = 1e-13)
     end
+
+    # The vertical Jacobian requires the same refinement level in all elements. Mark cells
+    # for `Trixi.refine!` (> 0) and `Trixi.coarsen!` (< 0) as the AMR callback does.
+    function mark_cells!(mesh, lambda)
+        iter_volume_c = Trixi.cfunction(Trixi.copy_to_quad_iter_volume, Val(3))
+        Trixi.iterate_p4est(mesh.p4est, lambda; iter_volume_c = iter_volume_c)
+        return nothing
+    end
+    function create_cache_jacobian_on(mesh)
+        semi_ = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
+                                             source_terms = source_terms_coriolis,
+                                             boundary_conditions = boundary_conditions,
+                                             aux_field = aux_field)
+        u_ode = Trixi.compute_coefficients(first(ode.tspan), semi_)
+        return TrixiAtmo.create_cache_jacobian(jacobian, semi_, u_ode)
+    end
+    # One refined element: the number of elements is not that of a uniform refinement
+    ncells_uniform = Trixi.ncells(mesh)
+    lambda = zeros(Int, ncells_uniform)
+    lambda[1] = 1
+    mark_cells!(mesh, lambda)
+    Trixi.refine!(mesh)
+    @test Trixi.ncells(mesh) == ncells_uniform + 7
+    @test_throws ArgumentError create_cache_jacobian_on(mesh)
+    # Additionally one coarsened tree: the number of elements is that of a uniform
+    # refinement, but the elements have different levels
+    trees = Trixi.unsafe_wrap_sc(Trixi.p8est_tree_t, mesh.p4est.trees)
+    offset = trees[2].quadrants_offset
+    lambda = zeros(Int, Trixi.ncells(mesh))
+    lambda[(offset + 1):(offset + 8)] .= -1
+    mark_cells!(mesh, lambda)
+    Trixi.coarsen!(mesh)
+    @test Trixi.ncells(mesh) == ncells_uniform
+    @test_throws ArgumentError create_cache_jacobian_on(mesh)
 end
 
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[

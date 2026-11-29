@@ -125,10 +125,10 @@ function check_vertical_ordering(nlayers_, semi, horizontal_index_of_element,
             end
         end
         # The top element of a column has no element above it in the same column
+        column = horizontal_index_of_element[element]
         layer = vertical_index_of_element[element]
         layer == nlayers_ && continue
-        element_above = element_of_column_and_layer[horizontal_index_of_element[element],
-                                                    layer + 1]
+        element_above = element_of_column_and_layer[column, layer + 1]
         for j in eachnode(solver), i in eachnode(solver)
             x_top = get_node_coords(node_coordinates, equations, solver, i, j, nnodes_,
                                     element)
