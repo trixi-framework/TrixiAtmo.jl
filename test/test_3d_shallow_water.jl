@@ -1,12 +1,13 @@
-module TestShallowWaterCartesian
+@testsnippet ShallowWaterCartesian3D begin
+    EXAMPLES_DIR = joinpath(examples_dir(), "shallow_water", "cartesian")
+end
 
-include("test_trixiatmo.jl")
-
-EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "shallow_water/cartesian")
-
-@trixi_testset "elixir_unsteady_solid_body_rotation_EC_correction" begin
+@testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_correction" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_unsteady_solid_body_rotation_EC_correction.jl"),
+                                 "elixir_unsteady_solid_body_rotation_ec_correction.jl"),
                         l2=[
                             1.1385840313142226,
                             464.8283750621118,
@@ -26,12 +27,15 @@ EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "shallow_water/cartesian")
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_unsteady_solid_body_rotation_EC_projection" begin
+@testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_projection" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_unsteady_solid_body_rotation_EC_projection.jl"),
+                                 "elixir_unsteady_solid_body_rotation_ec_projection.jl"),
                         l2=[
                             1.271506524857498,
                             598.6835303675092,
@@ -51,12 +55,15 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_unsteady_solid_body_rotation_EC_projection (ES)" begin
+@testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_projection (ES)" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_unsteady_solid_body_rotation_EC_projection.jl"),
+                                 "elixir_unsteady_solid_body_rotation_ec_projection.jl"),
                         l2=[
                             0.27440876588211627,
                             280.22773491124406,
@@ -79,10 +86,13 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_well_balanced" begin
+@testitem "Shallow water 3D Cartesian: elixir_well_balanced" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_well_balanced.jl"),
                         l2=[0.0, 0.0, 0.0, 0.0, 0.0],
@@ -90,10 +100,13 @@ end
                         atol=8.0e-11) # Needs a slightly larger tolerance for linf
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_geostrophic_balance (naive)" begin
+@testitem "Shallow water 3D Cartesian: elixir_geostrophic_balance (naive)" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_geostrophic_balance.jl"),
                         l2=[0.27676841776660904,
@@ -113,10 +126,13 @@ end
                                       flux_nonconservative_wintermeyer_etal)) # use "naive" wave speed estimate for coverage
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_isolated_mountain" begin
+@testitem "Shallow water 3D Cartesian: elixir_isolated_mountain" setup=[
+    Setup,
+    ShallowWaterCartesian3D
+] tags=[:shallow_water_3d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_isolated_mountain.jl"),
                         l2=[
@@ -138,7 +154,5 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
-
-end # module

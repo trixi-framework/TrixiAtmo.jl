@@ -19,8 +19,8 @@ function Trixi.SemidiscretizationHyperbolic(mesh::P4estMesh{2},
                                             metric_terms = MetricTermsCrossProduct(),
                                             auxiliary_field = nothing)
     cache = (;
-             Trixi.create_cache(mesh, equations, solver, RealT, metric_terms,
-                                auxiliary_field, uEltype)...)
+             Trixi.create_cache_hyperbolic(mesh, equations, solver, RealT, metric_terms,
+                                           auxiliary_field, uEltype)...)
     _boundary_conditions = Trixi.digest_boundary_conditions(boundary_conditions, mesh,
                                                             solver,
                                                             cache)
@@ -50,11 +50,11 @@ function Trixi.SemidiscretizationHyperbolic(mesh::DGMultiMesh,
                                             # while `uEltype` is used as element type of solutions etc.
                                             RealT = real(solver), uEltype = RealT,
                                             initial_cache = NamedTuple(),
-                                            metric_terms = MetricTermsCrossProduct(),
+                                            metric_terms = MetricTermsCovariant(),
                                             auxiliary_field = nothing)
     cache = (;
-             Trixi.create_cache(mesh, equations, solver, RealT, metric_terms,
-                                auxiliary_field, uEltype)..., initial_cache...)
+             Trixi.create_cache_hyperbolic(mesh, equations, solver, RealT, metric_terms,
+                                           auxiliary_field, uEltype)..., initial_cache...)
     _boundary_conditions = Trixi.digest_boundary_conditions(boundary_conditions, mesh,
                                                             solver,
                                                             cache)
@@ -72,9 +72,9 @@ function Trixi.SemidiscretizationHyperbolic(mesh::DGMultiMesh,
                                                                 performance_counter)
 end
 
-# Constructor for SemidiscretizationHyperbolic for the covariant form. Requires 
+# Constructor for SemidiscretizationHyperbolic for the covariant form. Requires
 # compatibility between the mesh and equations (i.e. the same `NDIMS` and `NDIMS_AMBIENT`)
-# and sets the default metric terms to MetricTermsCovariantSphere.
+# and sets the default metric terms to MetricTermsCovariant.
 function Trixi.SemidiscretizationHyperbolic(mesh::P4estMesh{NDIMS, NDIMS_AMBIENT},
                                             equations::AbstractCovariantEquations{NDIMS,
                                                                                   NDIMS_AMBIENT},
@@ -85,12 +85,12 @@ function Trixi.SemidiscretizationHyperbolic(mesh::P4estMesh{NDIMS, NDIMS_AMBIENT
                                             # `RealT` is used as real type for node locations etc.
                                             # while `uEltype` is used as element type of solutions etc.
                                             RealT = real(solver), uEltype = RealT,
-                                            metric_terms = MetricTermsCovariantSphere(),
+                                            metric_terms = MetricTermsCovariant(),
                                             auxiliary_field = nothing) where {NDIMS,
                                                                               NDIMS_AMBIENT}
     cache = (;
-             Trixi.create_cache(mesh, equations, solver, RealT, metric_terms,
-                                auxiliary_field, uEltype)...)
+             Trixi.create_cache_hyperbolic(mesh, equations, solver, RealT, metric_terms,
+                                           auxiliary_field, uEltype)...)
     _boundary_conditions = Trixi.digest_boundary_conditions(boundary_conditions, mesh,
                                                             solver,
                                                             cache)

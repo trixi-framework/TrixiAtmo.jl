@@ -26,7 +26,7 @@ function initial_condition_well_balancedness(x, t, equations::ShallowWaterEquati
     v1 = v2 = v3 = 0.0
 
     # Non-constant topography
-    b = bottom_topography_isolated_mountain(x)
+    b = bottom_topography_isolated_mountain(x, equations)
 
     return prim2cons(SVector(H, v1, v2, v3, b), equations)
 end
@@ -57,7 +57,8 @@ for element in eachelement(solver, semi.cache)
         contravariant_normal_vector = Trixi.get_contravariant_vector(3,
                                                                      semi.cache.elements.contravariant_vectors,
                                                                      i, j, element)
-        clean_solution_lagrange_multiplier!(u0[:, i, j, element], equations,
+        clean_solution_lagrange_multiplier!(view(u0, :, i, j, element),
+                                            equations,
                                             contravariant_normal_vector)
     end
 end

@@ -1,10 +1,11 @@
-module TestExamples3DEulerPotentialTemperature
+@testsnippet EulerPotentialTemperature3D begin
+    EXAMPLES_DIR = joinpath(examples_dir(), "euler", "dry_air")
+end
 
-include("test_trixiatmo.jl")
-
-EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler/dry_air")
-
-@trixi_testset "elixir_potential_temperature_taylor_green_vortex" begin
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -24,10 +25,13 @@ EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler/dry_air")
                         tspan=(0.0, 1.0))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_potential_temperature_taylor_green_vortex" begin
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with flux_ec" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -44,13 +48,17 @@ end
                             0.2914131870829597,
                             0.010284993042893986
                         ],
-                        tspan=(0.0, 1.0), surface_flux=flux_ec, volume_flux=flux_ec)
+                        tspan=(0.0, 1.0), surface_flux=(flux_ec, flux_zero),
+                        volume_flux=(flux_ec, flux_zero))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_potential_temperature_taylor_green_vortex" begin
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with flux_tec" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -67,13 +75,17 @@ end
                             0.29141401520767773,
                             00.010285068999815183
                         ],
-                        tspan=(0.0, 1.0), surface_flux=flux_tec, volume_flux=flux_tec)
+                        tspan=(0.0, 1.0), surface_flux=(flux_tec, flux_zero),
+                        volume_flux=(flux_tec, flux_zero))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_potential_temperature_taylor_green_vortex" begin
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with FluxLMARS/flux_tec" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -90,124 +102,309 @@ end
                             0.030904595875059383,
                             0.012502671674568866
                         ],
-                        tspan=(0.0, 0.2), surface_flux=FluxLMARS(340.0),
-                        volume_flux=flux_tec, atol=5e-6)
+                        tspan=(0.0, 0.2), surface_flux=(FluxLMARS(340.0), flux_zero),
+                        volume_flux=(flux_tec, flux_zero), atol=5e-6)
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_potential_temperature_baroclinic_instability Souza" begin
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability.jl"),
                         l2=[
-                            0.0005402395829626791,
-                            0.0155041989645114,
-                            0.0138107622096068,
-                            0.012941059816206165,
-                            0.13997998628314068,
-                            98.99596252593278
+                            0.0030320086112184466,
+                            0.05144411394023726,
+                            0.05238807358575555,
+                            0.012609443441337428,
+                            0.8067575925333563
                         ],
                         linf=[
-                            0.00465163790895784,
-                            1.103975340100896,
-                            0.6663546984155281,
-                            1.1276305037303587,
-                            1.001311664438731,
-                            333.1178018152714
+                            0.021751907036954288,
+                            0.8297225783677513,
+                            1.2589734934841315,
+                            0.9103791727770297,
+                            4.833051748224818
                         ],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
-                        atol=4e-9)
+                        dt=20)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
-end
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 
-@trixi_testset "elixir_potential_temperature_baroclinic_instability Waruszewski" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
-                                 "elixir_potential_temperature_baroclinic_instability.jl"),
-                        l2=[
-                            0.0005196272070117161,
-                            0.0141817969707941,
-                            0.012313242513833094,
-                            0.012925522828705729,
-                            0.1399254026439438,
-                            98.99596252593278
-                        ],
-                        linf=[
-                            0.0042295649514556555,
-                            1.121978987805587,
-                            0.6394799808438503,
-                            1.1308638979672447,
-                            1.0015178951935582,
-                            333.1178018152714
-                        ],
-                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
-                        volume_flux=(flux_ec, flux_nonconservative_waruszewski_etal))
-    # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
-end
-
-@trixi_testset "elixir_potential_temperature_baroclinic_instability Artiano" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
-                                 "elixir_potential_temperature_baroclinic_instability.jl"),
-                        l2=[
-                            0.0005237192887527135,
-                            0.014655078153251792,
-                            0.012853482849295788,
-                            0.012929758648242088,
-                            0.13994217088888805,
-                            98.99596252593278
-                        ],
-                        linf=[
-                            0.00424067775992687,
-                            1.1141182921289354,
-                            0.6517477285197878,
-                            1.1292930037247177,
-                            1.0016134087282467,
-                            333.1178018152714
-                        ],
-                        rtol=2e-8,
-                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
-                        volume_flux=(flux_etec, flux_nonconservative_artiano_etal))
-    # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
-end
-
-@trixi_testset "elixir_potential_temperature_held_suarez" begin
-    import ..CI_ON_MACOS
-    if CI_ON_MACOS
-        global _rtol = 7e-8  # increased error tolerance
-    else
-        global _rtol = sqrt(eps(Float64))  # default
+    # Check that the total mass and the total mass-weighted potential temperature are
+    # conserved up to round-off errors. The explicit part of the scheme is conservative, and
+    # the implicit stages are conservative as well since the vertical Jacobian is in flux
+    # form with the same quadrature weights and metric terms as the semidiscretization.
+    for v in (1, 5)
+        integral_initial = Trixi.integrate((u, aux, equations) -> u[v], ode.u0, semi)
+        integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
+        @test isapprox(integral_final, integral_initial, rtol = 1e-13)
     end
 
+    # The kernels of the vertical Jacobian access the arrays without bounds checks, so the
+    # explicit bounds checks before launching them must catch arrays of the wrong size
+    jacobian_cache = TrixiAtmo.create_cache_jacobian(jacobian, semi, ode.u0)
+    backend = jacobian_cache.backend
+    (; u_vertical) = jacobian_cache
+    @test isnothing(TrixiAtmo.check_axes_columns(jacobian_cache))
+    u_vertical_too_small = similar(u_vertical, Base.front(size(u_vertical))...,
+                                   size(u_vertical, 4) - 1)
+    @test_throws DimensionMismatch TrixiAtmo.ldiv_interior_forward!(backend,
+                                                                    jacobian_cache,
+                                                                    u_vertical_too_small,
+                                                                    20.0)
+    @test_throws DimensionMismatch TrixiAtmo.copy_state_to_columns!(backend,
+                                                                    u_vertical_too_small,
+                                                                    Trixi.wrap_array(ode.u0,
+                                                                                     semi),
+                                                                    jacobian_cache, semi)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        l2=[
+                            0.003030220313693854,
+                            0.05335666293346016,
+                            0.05427229406574965,
+                            0.012822475231476501,
+                            0.8068192103031516
+                        ],
+                        linf=[
+                            0.019652674426639427,
+                            0.8433669261309379,
+                            1.17137194041459,
+                            0.9095778771181094,
+                            4.8231112405632075
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
+                        dt=20,
+                        volume_flux=(flux_tec, flux_nonconservative_souza_etal))
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability FluxTurbo(flux_ec, flux_nonconservative_isothermal)" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability.jl"),
+                  tspan = (0.0, 100.0), trees_per_cube_face = (2, 2), dt = 20)
+    u_ode_specialized = copy(sol.u[end])
+
+    # Standard implementation with tuples of conservative and nonconservative fluxes
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability.jl"),
+                  volume_flux = (flux_ec, flux_nonconservative_isothermal),
+                  tspan = (0.0, 100.0), trees_per_cube_face = (2, 2), dt = 20)
+    u_ode = copy(sol.u[end])
+
+    @test u_ode_specialized ≈ u_ode
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Artiano" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        l2=[
+                            0.0030269733595988573,
+                            0.0524806653891805,
+                            0.05340928705922288,
+                            0.012749946942035753,
+                            0.8068491880533599
+                        ],
+                        linf=[
+                            0.02037252533491385,
+                            0.8360193905634581,
+                            1.2146162508728153,
+                            0.9110979159038155,
+                            4.832699312170291
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
+                        dt=20,
+                        volume_flux=(flux_etec, flux_nonconservative_artiano_etal))
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability with combined fluxes" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                  tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
+    u_ode_specialized = copy(sol.u[end])
+
+    # Same combined surface flux, but with the fused combined volume flux instead of the
+    # SIMD-vectorized flux differencing volume integral selected by `FluxTurbo`.
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                  volume_flux = flux_kennedy_gruber_souza_etal,
+                  tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
+    u_ode_combined = copy(sol.u[end])
+
+    # Standard implementation with tuples of conservative and nonconservative fluxes
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                  surface_flux = (FluxLMARS(340), flux_zero),
+                  volume_flux = (flux_kennedy_gruber, flux_nonconservative_souza_etal),
+                  tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
+    u_ode = copy(sol.u[end])
+
+    @test u_ode_specialized ≈ u_ode
+    @test u_ode_combined ≈ u_ode
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability_turbo (Float32)" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                        l2=Float32[0.00052934315,
+                                   0.017086187,
+                                   0.016104799,
+                                   0.016569622,
+                                   0.14389963],
+                        linf=Float32[0.004489064,
+                                     1.1706848,
+                                     0.6953281,
+                                     1.1053133,
+                                     1.0652466],
+                        tspan=(0.0, 20.0), trees_per_cube_face=(2, 2),
+                        RealT_for_test_tolerances=Float32,
+                        real_type=Float32)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+    # The elixir uses the adapted `semi` for the ODE problem and the time span
+    @test semi === ode.p
+    @test eltype(ode.tspan) == Float32
+    @test sol.t[end] isa Float32
+    @test eltype(sol.u[end]) == Float32
+    @test real(semi.solver) == Float32
+    @test real(semi.solver.basis) == Float32
+    @test real(semi.solver.mortar) == Float32
+    @test typeof(semi.equations.c_p) == Float32
+    # TODO: `mesh` is currently not `adapt`ed correctly
+    @test real(semi.mesh) == Float64
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_held_suarez" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_held_suarez.jl"),
                         l2=[
-                            0.0031433373482917877,
-                            0.00013227403214817446,
-                            0.0001322740320211912,
-                            0.00014259768410822775,
-                            0.7578318727895532,
-                            569.8247547308886
+                            0.0031433358598755116,
+                            0.00013512204956949112,
+                            0.0001351220494460394,
+                            0.00014321100200751858,
+                            0.7578315675919848
                         ],
                         linf=[
-                            0.023356419582470034,
-                            0.001522627198332827,
-                            0.0015226271932242787,
-                            0.0005022230908559857,
-                            4.88597072706591,
-                            1703.946276059638
+                            0.023356470865802503,
+                            0.0015824283966658955,
+                            0.0015824283824796912,
+                            0.000506664164275603,
+                            4.885984294457614
                         ],
-                        rtol=_rtol,
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY),
-                        lat_lon_trees_per_dim=2, layers=2)
+                        trees_per_cube_face=(2, 2))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_vortex_shedding" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_vortex_shedding.jl"),
+                        l2=[
+                            0.00011150506691663358,
+                            0.03616471211270547,
+                            0.03613391598611015,
+                            0.0477701963652348,
+                            0.032907679509536124
+                        ],
+                        linf=[
+                            0.0029895756543576457,
+                            0.267587332941324,
+                            0.15524568730965205,
+                            0.25698655865755315,
+                            0.6022548472721496
+                        ],
+                        rtol=1e-9,
+                        tspan=(0.0, 0.0001 * SECONDS_PER_DAY),
+                        trees_per_cube_face=(2, 2))
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_vortex_shedding with Sleve" setup=[
+    Setup,
+    EulerPotentialTemperature3D
+] tags=[:euler_potential_temperature_3d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
+                                 "elixir_potential_temperature_vortex_shedding.jl"),
+                        l2=[
+                            0.00011149966069463499,
+                            0.03616430473403373,
+                            0.03613386078981287,
+                            0.047770134147715006,
+                            0.03290701134352343
+                        ],
+                        linf=[
+                            0.0029894691400704776,
+                            0.265948043433294,
+                            0.1552456944822348,
+                            0.25698997716322003,
+                            0.6022331670256449
+                        ],
+                        rtol=1e-9,
+                        tspan=(0.0, 0.0001 * SECONDS_PER_DAY),
+                        trees_per_cube_face=(2, 2), adapt_vertical_grid=Sleve(0.7, 0.8))
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end

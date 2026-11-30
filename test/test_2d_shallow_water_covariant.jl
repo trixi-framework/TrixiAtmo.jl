@@ -1,10 +1,11 @@
-module TestShallowWaterCovariant
+@testsnippet ShallowWaterCovariant2D begin
+    EXAMPLES_DIR = joinpath(examples_dir(), "shallow_water", "covariant")
+end
 
-include("test_trixiatmo.jl")
-
-EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "shallow_water/covariant")
-
-@trixi_testset "elixir_geostrophic_balance" begin
+@testitem "Shallow water 2D covariant: elixir_geostrophic_balance" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_geostrophic_balance.jl"),
                         l2=[
@@ -22,10 +23,13 @@ EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "shallow_water/covariant")
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_rossby_haurwitz" begin
+@testitem "Shallow water 2D covariant: elixir_rossby_haurwitz" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_rossby_haurwitz.jl"),
                         l2=[265.9818260977567, 0.17644364627357362, 0.2535621726719579],
@@ -33,13 +37,16 @@ end
                         polydeg=3,
                         cells_per_dimension=(5, 5),
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY),
-                        metric_terms=MetricTermsCovariantSphere(christoffel_symbols = ChristoffelSymbolsCollocationDerivative()))
+                        metric_terms=MetricTermsCovariant(christoffel_symbols = ChristoffelSymbolsCollocationDerivative()))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_isolated_mountain" begin
+@testitem "Shallow water 2D covariant: elixir_isolated_mountain" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_isolated_mountain.jl"),
                         l2=[13.18894432799001, 0.005698447961168719, 0.007624217062402512],
@@ -49,12 +56,15 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_unsteady_solid_body_rotation_EC" begin
+@testitem "Shallow water 2D covariant: elixir_unsteady_solid_body_rotation_ec" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_unsteady_solid_body_rotation_EC.jl"),
+                                 "elixir_unsteady_solid_body_rotation_ec.jl"),
                         l2=[
                             0.25500246412246835,
                             0.0002703652960705074,
@@ -72,10 +82,13 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_barotropic_instability" begin
+@testitem "Shallow water 2D covariant: elixir_barotropic_instability" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_barotropic_instability.jl"),
                         l2=[21.08826693663232, 0.03006187671520436, 0.023421745045307123],
@@ -85,10 +98,13 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_well_balanced" begin
+@testitem "Shallow water 2D covariant: elixir_well_balanced" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_well_balanced.jl"),
                         l2=[0.0, 0.0, 0.0], linf=[0.0, 0.0, 0.0],
@@ -97,20 +113,54 @@ end
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY), atol=1e-11)
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_tri_barotropic_instability" begin
+@testitem "Shallow water 2D covariant: elixir_tri_barotropic_instability" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_tri_barotropic_instability.jl"),
-                        l2=[41.05018196765347, 0.04598801953369521, 0.03324228006147076],
-                        linf=[202.17195189961058, 0.2046503536574818, 0.14813768215260187],
+                        l2=[
+                            41.05018196765383,
+                            0.045988019533695516,
+                            0.033242280061470814
+                        ],
+                        linf=[
+                            202.17195189961603,
+                            0.20465035365748313,
+                            0.14813768215259907
+                        ],
+                        metric_terms=MetricTermsCovariant(christoffel_symbols = ChristoffelSymbolsCollocationDerivative()),
                         polydeg=3,
                         initial_refinement_level=1,
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-end # module
+@testitem "Shallow water 2D covariant: elixir_tri_unsteady_solid_body_rotation_ec" setup=[
+    Setup,
+    ShallowWaterCovariant2D
+] tags=[:shallow_water_2d_covariant, :upstream] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR,
+                                 "elixir_tri_unsteady_solid_body_rotation_ec.jl"),
+                        l2=[
+                            6.040588371552571,
+                            0.0032869884499344493,
+                            0.003164369678296242
+                        ],
+                        linf=[
+                            91.67268565646464,
+                            0.03297358425566477,
+                            0.03687701586924365
+                        ],
+                        polydeg=3,
+                        initial_refinement_level=1,
+                        tspan=(0.0, 1.0 * SECONDS_PER_DAY))
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end

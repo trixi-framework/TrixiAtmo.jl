@@ -1,11 +1,9 @@
-module TestExamples2DMoistEuler
+@testsnippet MoistEuler2D begin
+    EXAMPLES_DIR = joinpath(examples_dir(), "euler")
+end
 
-include("test_trixiatmo.jl")
-
-EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler")
-
-@trixi_testset "elixir_gemein_bubble dry" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air/buoyancy",
+@testitem "Moist Euler 2D: elixir_gemein_bubble dry" setup=[Setup, MoistEuler2D] tags=[:moist_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air", "buoyancy",
                                  "elixir_gemein_bubble.jl"),
                         l2=[
                             9.104437114458848e-7,
@@ -26,11 +24,11 @@ EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler")
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_gemein_bubble moist" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air/buoyancy",
+@testitem "Moist Euler 2D: elixir_gemein_bubble moist" setup=[Setup, MoistEuler2D] tags=[:moist_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air", "buoyancy",
                                  "elixir_gemein_bubble.jl"),
                         l2=[
                             7.3515680983123215e-6,
@@ -53,11 +51,14 @@ end
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_gemein_nonhydrostatic_gravity_waves" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air/buoyancy",
+@testitem "Moist Euler 2D: elixir_gemein_nonhydrostatic_gravity_waves" setup=[
+    Setup,
+    MoistEuler2D
+] tags=[:moist_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air", "buoyancy",
                                  "elixir_gemein_nonhydrostatic_gravity_waves.jl"),
                         l2=[
                             3.54205348345642e-5,
@@ -80,11 +81,11 @@ end
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_gemein_source_terms dry" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air/tests",
+@testitem "Moist Euler 2D: elixir_gemein_source_terms dry" setup=[Setup, MoistEuler2D] tags=[:moist_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "dry_air", "tests",
                                  "elixir_gemein_source_terms.jl"),
                         l2=[
                             1.3992076791281227e-5,
@@ -107,11 +108,11 @@ end
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@trixi_testset "elixir_gemein_source_terms moist" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air/tests",
+@testitem "Moist Euler 2D: elixir_gemein_source_terms moist" setup=[Setup, MoistEuler2D] tags=[:moist_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air", "tests",
                                  "elixir_gemein_source_terms.jl"),
                         l2=[
                             0.0001480393714768623,
@@ -134,7 +135,5 @@ end
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 100)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
-
-end # module

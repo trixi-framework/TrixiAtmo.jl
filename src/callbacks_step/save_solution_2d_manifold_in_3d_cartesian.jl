@@ -6,8 +6,8 @@ function convert_variables(u, solution_variables, mesh::P4estMesh{2},
                            equations::AbstractEquations{3},
                            dg, cache)
     (; contravariant_vectors) = cache.elements
-    # Extract the number of solution variables to be output 
-    # (may be different than the number of conservative variables) 
+    # Extract the number of solution variables to be output
+    # (may be different than the number of conservative variables)
     n_vars = length(Trixi.varnames(solution_variables, equations))
 
     # Allocate storage for output
@@ -128,6 +128,12 @@ function Trixi.save_solution_file(u, time, dt, timestep,
                                   system = "")
     @unpack output_directory, solution_variables = solution_callback
 
+    # Older versions of Trixi.jl pass the `VectorOfArray` `u_ode` instead of the
+    # `StructArray` wrapped by it, which the code below expects. `wrap_array` unwraps
+    # the former and returns the latter unchanged.
+    # See https://github.com/trixi-framework/Trixi.jl/pull/3357
+    u = Trixi.wrap_array(u, mesh, equations, dg, cache)
+
     # Filename based on current time step.
     if isempty(system)
         filename = joinpath(output_directory, @sprintf("solution_%09d.vtu", timestep))
@@ -217,10 +223,9 @@ end
     (; aux_values) = cache.auxiliary_container
     Dr, Ds = rd.Drst
 
-    dv2dxi1 = dv1dxi2 = zero(eltype(u))
+    dv2dxi1 = dv1dxi2 = zero(eltype(eltype(u)))
     for ii in eachnode(dg)
-        index = (element - 1) * nnodes(dg) + ii
-        u_node_ii = u[:, index]
+        u_node_ii = u[ii, element]
         aux_node_ii = aux_values[ii, element]
         vcov = metric_covariant(aux_node_ii, equations) *
                velocity_contravariant(u_node_ii, equations)

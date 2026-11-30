@@ -1,6 +1,9 @@
 using Documenter
+using DocumenterCodeBlocks: CodeBlocks
 using DocumenterInterLinks
 using TrixiAtmo
+using Literate
+using Changelog: Changelog
 
 # Fix for https://github.com/trixi-framework/Trixi.jl/issues/668
 if (get(ENV, "CI", nothing) != "true") &&
@@ -83,6 +86,39 @@ readme_text = replace(readme_text,
                       r"<!--.*-->" => "")    # remove comments
 write(joinpath(@__DIR__, "src", "index.md"), readme_text)
 
+tutorial_list = [
+    "elixir_euler_rising_bubble.jl"
+]
+
+tutorial_pages = [
+    "Introduction" => "tutorials/introduction.md",
+    "Rising bubble (dry Euler with gravity)" => "tutorials/elixir_euler_rising_bubble.md"
+]
+
+tutorial_dir = joinpath(@__DIR__, "src", "tutorials")
+
+for tutorial in tutorial_list
+    Literate.markdown(joinpath(tutorial_dir, tutorial), tutorial_dir)
+end
+
+# Create changelog
+Changelog.generate(Changelog.Documenter(),                        # output type
+                   joinpath(@__DIR__, "..", "NEWS.md"),           # input file
+                   joinpath(@__DIR__, "src", "changelog_tmp.md"); # output file
+                   repo = "trixi-framework/TrixiAtmo.jl",         # default repository for links
+                   branch = "main",)
+# Fix edit URL of changelog
+open(joinpath(@__DIR__, "src", "changelog.md"), "w") do io
+    for line in eachline(joinpath(@__DIR__, "src", "changelog_tmp.md"))
+        if startswith(line, "EditURL")
+            line = "EditURL = \"https://github.com/trixi-framework/TrixiAtmo.jl/blob/main/NEWS.md\""
+        end
+        println(io, line)
+    end
+end
+# Remove temporary file
+rm(joinpath(@__DIR__, "src", "changelog_tmp.md"))
+
 makedocs(;
          modules = [TrixiAtmo],
          repo = Remotes.GitHub("trixi-framework", "TrixiAtmo.jl"),
@@ -91,14 +127,20 @@ makedocs(;
                                   prettyurls = get(ENV, "CI", "false") == "true",
                                   canonical = "https://trixi-framework.github.io/TrixiAtmo.jl",
                                   edit_link = "main",
-                                  assets = String[],),
+                                  assets = String[],
+                                  size_threshold_ignore = ["reference.md"]),
+         # Improve code blocks in the documentation by using DocumenterCodeBlocks.jl
+         # and render links to documentation from other repositories nicely
+         plugins = [CodeBlocks(), links, fallbacks],
+         # Explicitly specify documentation structure
          pages = ["Home" => "index.md",
+             "Tutorials" => tutorial_pages,
              "Reference" => "reference.md",
+             "Changelog" => "changelog.md",
              "Authors" => "authors.md",
              "Contributing" => "contributing.md",
              "Code of Conduct" => "code_of_conduct.md",
-             "License" => "license.md"],
-         plugins = [links, fallbacks],)
+             "License" => "license.md"],)
 
 deploydocs(;
            repo = "github.com/trixi-framework/TrixiAtmo.jl",

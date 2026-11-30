@@ -1,0 +1,56 @@
+# By default, Julia/LLVM does not use fused multiply-add operations (FMAs).
+# Since these FMAs can increase the performance of many numerical algorithms,
+# we need to opt-in explicitly.
+# See https://ranocha.de/blog/Optimizing_EC_Trixi for further details.
+@muladd begin
+#! format: noindent
+
+# Interface of the approximate Jacobians, i.e., the linear operators of the linearly
+# implicit time integration methods (Rosenbrock-W and linear IMEX methods)
+
+"""
+    create_cache_jacobian(jacobian, semi, u_ode)
+
+Create the arrays of the approximate Jacobian specified by `jacobian`, i.e., the linear
+operator of linearly implicit time integration methods such as [`SSPRW32`](@ref) (the
+keyword argument `jacobian` of `Trixi.solve`), for the semidiscretization `semi`, with the
+array and real types of the arrays of `semi`, which are also those of the solution `u_ode`.
+It is called when the time integrator of a linearly implicit time integration method is
+initialized (`init`, called by `Trixi.solve`). For `jacobian = nothing`, i.e., `J = 0`,
+nothing is created.
+"""
+create_cache_jacobian(::Nothing, semi, u_ode) = nothing
+
+"""
+    update_jacobian!(jacobian, u_ode, semi, gamma_dt)
+
+Assemble (and factorize) the approximate Jacobian `jacobian` (created by
+[`create_cache_jacobian`](@ref)) of the right-hand side of the
+semidiscretization `semi` at the solution `u_ode`, such that [`solve_jacobian!`](@ref) can
+solve linear systems with the matrix `I / gamma_dt - J`. For `jacobian = nothing`, nothing
+is done.
+"""
+update_jacobian!(::Nothing, u_ode, semi, gamma_dt) = nothing
+
+"""
+    solve_jacobian!(b_ode, jacobian, semi, gamma_dt)
+
+Solve the linear system `(I / gamma_dt - J) x = b_ode` in place, where `J` is the
+approximate Jacobian assembled by [`update_jacobian!`](@ref) and `gamma_dt = gamma * dt`.
+For `jacobian = nothing`, i.e., `J = 0`, this scales `b_ode` by `gamma_dt`.
+"""
+function solve_jacobian!(b_ode, ::Nothing, semi, gamma_dt)
+    b_ode .*= gamma_dt
+    return nothing
+end
+
+function nlayers(mesh::Trixi.AbstractMesh)
+    throw(ArgumentError("the vertical Jacobians require a " *
+                        "`P4estMeshCubedSphereTopography`"))
+end
+end # @muladd
+
+include("jacobian_gpu.jl")
+include("jacobian_3d.jl")
+include("jacobian_3d_gpu.jl")
+include("jacobian_two_sided.jl")

@@ -8,59 +8,9 @@
 
 using OrdinaryDiffEqLowStorageRK
 using Trixi, TrixiAtmo
-using LinearAlgebra: norm
 
-function initial_condition_isothermal(x, t,
-                                      equations::CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
-    # equation (60) in the paper
-    T = 285
-
-    @unpack p_0, R = equations
-
-    r = norm(x)
-    # Make sure that r is not smaller than radius_earth
-    z = max(r - EARTH_RADIUS, 0.0)
-    r = z + EARTH_RADIUS
-
-    # pressure, geopotential formulation
-    p = p_0 *
-        exp(EARTH_GRAVITATIONAL_ACCELERATION *
-            (EARTH_RADIUS^2 / r - EARTH_RADIUS) /
-            (R * T))
-
-    # density (via ideal gas law)
-    rho = p / (R * T)
-
-    # geopotential
-    phi = EARTH_GRAVITATIONAL_ACCELERATION * (EARTH_RADIUS - EARTH_RADIUS^2 / r)
-
-    return prim2cons(SVector(rho, 0, 0, 0, p, phi), equations)
-end
-
-@inline function source_terms_coriolis(u, x, t,
-                                       equations::CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
-    du0 = zero(eltype(u))
-
-    # Coriolis term, -2Ω × ρv = -2 * angular_velocity * (0, 0, 1) × u[2:4]
-    du2 = 2 * EARTH_ROTATION_RATE * u[3]
-    du3 = -2 * EARTH_ROTATION_RATE * u[2]
-
-    return SVector(du0, du2, du3, du0, du0, du0)
-end
-
-function cartesian_to_sphere(x)
-    r = norm(x)
-    lambda = atan(x[2], x[1])
-    if lambda < 0
-        lambda += 2 * pi
-    end
-    phi = asin(x[3] / r)
-
-    return lambda, phi, r
-end
-
-@inline function source_terms_hs_relaxation(u, x, t,
-                                            equations::CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
+@inline function source_terms_hs_relaxation(u, aux, x, t,
+                                            equations::CompressibleEulerPotentialTemperatureEquations3D)
     # equations (55)-(58) in the paper
     k_f = 1 / SECONDS_PER_DAY         # Damping scale for momentum
     k_a = 1 / (40 * SECONDS_PER_DAY)  # Polar relaxation scale
@@ -73,7 +23,7 @@ end
 
     @unpack p_0, c_p, c_v, R = equations
 
-    p = pressure(u, equations)
+    p = pressure(u, aux, equations)
     lon, lat, r = cartesian_to_sphere(x)
     temperature = p / (u[1] * R)
 
@@ -100,41 +50,42 @@ end
 
     du5 = -k_T * u[5] / temperature * (temperature - T_equi)
 
-    return SVector(du0, du2, du3, du4, du5, du0)
+    return SVector(du0, du2, du3, du4, du5)
 end
 
-@inline function source_terms_held_suarez(u, x, t,
-                                          equations::CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
-    return source_terms_coriolis(u, x, t, equations) +
-           source_terms_hs_relaxation(u, x, t, equations)
+@inline function source_terms_held_suarez(u, aux, x, t,
+                                          equations::CompressibleEulerPotentialTemperatureEquations3D)
+    return source_terms_coriolis(u, aux, x, t, equations) +
+           source_terms_hs_relaxation(u, aux, x, t, equations)
 end
 
-equations = CompressibleEulerPotentialTemperatureEquationsWithGravity3D(c_p = 1004,
-                                                                        c_v = 717,
-                                                                        gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+equations = CompressibleEulerPotentialTemperatureEquations3D(c_p = 1004,
+                                                             c_v = 717,
+                                                             gravity = EARTH_GRAVITATIONAL_ACCELERATION)
 
 initial_condition = initial_condition_isothermal
+aux_field = aux_field_gravity_earth
 
 boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
 polydeg = 4
 surface_flux = (FluxLMARS(340), flux_zero)
-volume_flux = (flux_ec, flux_nonconservative_waruszewski_etal)
+volume_flux = (flux_ec, flux_nonconservative_isothermal)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
 
 # these are the settings used in Souza et al.
-lat_lon_trees_per_dim = 10
-layers = 8
+trees_per_cube_face = (10, 8)
 
-mesh = Trixi.T8codeMeshCubedSphere(lat_lon_trees_per_dim, layers, EARTH_RADIUS, 30000.0,
-                                   polydeg = polydeg, initial_refinement_level = 0)
+mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000.0,
+                                      polydeg = polydeg, initial_refinement_level = 0)
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                     source_terms = source_terms_held_suarez,
-                                    boundary_conditions = boundary_conditions)
+                                    boundary_conditions = boundary_conditions,
+                                    aux_field = aux_field)
 
 ###############################################################################
 # ODE solvers, callbacks etc.
@@ -165,6 +116,6 @@ callbacks = CallbackSet(summary_callback,
 # Use a Runge-Kutta method with automatic (error based) time step size control
 # Enable threading of the RK method for better performance on multiple threads
 sol = solve(ode,
-            RDPK3SpFSAL49(thread = Trixi.True());
+            RDPK3SpFSAL49(; thread = Trixi.Threaded());
             abstol = 1.0e-5, reltol = 1.0e-5, ode_default_options()...,
             callback = callbacks);

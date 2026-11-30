@@ -1,11 +1,9 @@
-module TestExamples2DRainyEuler
+@testsnippet RainyEuler2D begin
+    EXAMPLES_DIR = joinpath(examples_dir(), "euler")
+end
 
-include("test_trixiatmo.jl")
-
-EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler")
-
-@trixi_testset "convergence_test" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation/tests",
+@testitem "Rainy Euler 2D: convergence_test" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "tests",
                                  "convergence_test.jl"),
                         l2=[
                             2.39895785368954e-6,
@@ -35,12 +33,12 @@ EXAMPLES_DIR = joinpath(EXAMPLES_DIR, "euler")
         t = sol.t[end]
         u_ode = sol.u[end]
         du_ode = similar(u_ode)
-        @test (@allocated TrixiAtmo.Trixi.rhs!(du_ode, u_ode, semi, t)) < 100
+        @test (@allocated TrixiAtmo.Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, t)) < 100
     end
 end
 
-@trixi_testset "elixir_hoeck_bubble moist" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air/buoyancy",
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble moist" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "moist_air", "buoyancy",
                                  "elixir_hoeck_bubble.jl"),
                         l2=[
                             0.0031469268543095233,
@@ -72,12 +70,12 @@ end
         t = sol.t[end]
         u_ode = sol.u[end]
         du_ode = similar(u_ode)
-        @test (@allocated TrixiAtmo.Trixi.rhs!(du_ode, u_ode, semi, t)) < 100
+        @test (@allocated TrixiAtmo.Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, t)) < 100
     end
 end
 
-@trixi_testset "elixir_hoeck_bubble rainy" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation/buoyancy",
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble rainy" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "buoyancy",
                                  "elixir_hoeck_bubble.jl"),
                         l2=[
                             7.959523735914366e-5,
@@ -109,36 +107,36 @@ end
         t = sol.t[end]
         u_ode = sol.u[end]
         du_ode = similar(u_ode)
-        @test (@allocated TrixiAtmo.Trixi.rhs!(du_ode, u_ode, semi, t)) < 100
+        @test (@allocated TrixiAtmo.Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, t)) < 100
     end
 end
 
 # For unknown reasons, github's macos runners produce results exceeding the default
 # tolerance
-@trixi_testset "elixir_hoeck_bubble_diffusion rainy" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation/buoyancy",
+@testitem "Rainy Euler 2D: elixir_hoeck_bubble_diffusion rainy" setup=[Setup, RainyEuler2D] tags=[:rainy_euler] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "precipitation", "buoyancy",
                                  "elixir_hoeck_bubble_diffusion.jl"),
                         l2=[
-                            8.025606283886885e-5,
-                            4.9286718733941776e-5,
-                            1.1772196106012233e-9,
-                            0.019937188110969426,
-                            0.03381156061689547,
-                            126.9903604077802,
-                            4.9265000572589546e-5,
-                            3.0236037496562846e-7,
-                            0.0016285128672919942
+                            8.02560318609012e-5,
+                            4.928670110271057e-5,
+                            1.177238326672538e-9,
+                            0.019937188461563497,
+                            0.033811538261336795,
+                            126.99031940259066,
+                            4.9264984973288303e-5,
+                            3.023651583462937e-7,
+                            0.0016285133957273888
                         ],
                         linf=[
-                            0.0011872217179234035,
-                            0.0007188675819966152,
-                            2.6738841642904725e-8,
-                            0.12197434250118369,
-                            0.17602879576952665,
-                            1840.4575813068077,
-                            0.0007188675819966152,
-                            7.048542362862916e-6,
-                            0.00874081765715573
+                            0.0011872233896652595,
+                            0.0007188693630781479,
+                            2.674015396575764e-8,
+                            0.1219751711114444,
+                            0.17602156531691268,
+                            1840.4622779206256,
+                            0.0007188693630781479,
+                            7.04895244370663e-6,
+                            0.008741970911785302
                         ],
                         rtol=6e-6,
                         initial_refinement_level=4,
@@ -149,7 +147,6 @@ end
         t = sol.t[end]
         u_ode = sol.u[end]
         du_ode = similar(u_ode)
-        @test (@allocated TrixiAtmo.Trixi.rhs!(du_ode, u_ode, semi, t)) < 100
+        @test (@allocated TrixiAtmo.Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, t)) < 100
     end
 end
-end # module

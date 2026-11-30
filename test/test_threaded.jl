@@ -1,12 +1,5 @@
-module TestThreaded
-
-include("test_trixiatmo.jl")
-
-@testset verbose=true showtiming=true "Threaded tests" begin
-#! format: noindent
-
-@trixi_testset "elixir_gemein_bubble moist" begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "euler/moist_air/buoyancy",
+@testitem "Threaded: elixir_gemein_bubble moist" setup=[Setup] tags=[:threaded] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "euler", "moist_air", "buoyancy",
                                  "elixir_gemein_bubble.jl"),
                         l2=[
                             7.3515680983123215e-6,
@@ -29,24 +22,23 @@ include("test_trixiatmo.jl")
                         tspan=(0.0, 0.1))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 5000)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 5000)
 end
 
-@trixi_testset "elixir_tri_barotropic_instability threaded" begin
-    @test_trixi_include(abspath(joinpath(EXAMPLES_DIR, "shallow_water/covariant",
+@testitem "Threaded: elixir_tri_barotropic_instability" setup=[Setup] tags=[:threaded] begin
+    @test_trixi_include(abspath(joinpath(EXAMPLES_DIR, "shallow_water", "covariant",
                                          "elixir_tri_barotropic_instability.jl")),
-                        l2=[41.05018196765347, 0.04598801953369521, 0.03324228006147076],
+                        l2=[39.45640433491504, 0.04471194818811316,
+                            0.032035624788988415],
                         linf=[
-                            202.17195189961058,
-                            0.2046503536574818,
-                            0.14813768215260187
+                            201.06847036719773,
+                            0.20336111986390348,
+                            0.14703586091442644
                         ],
                         polydeg=3,
                         initial_refinement_level=1,
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs!, semi, sol, 5000)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 5000)
 end
-end
-end # module
