@@ -587,6 +587,13 @@ end
                                                             normal_direction, x, t,
                                                             flux_lmars_combined,
                                                             equations)) == RealT
+        boundary_condition = BoundaryConditionDirichlet((x, t, equations) -> u)
+        @test eltype(@inferred boundary_condition(u_inner, aux, normal_direction, x, t,
+                                                  flux_lmars_combined, equations)) == RealT
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerTotalEnergyEquations2D{NewRealT}
+        end
         @test eltype(varnames(cons2prim, equations)) == String
         @test eltype(@inferred flux(u, aux, normal_direction, equations)) == RealT
         for flux_function in (flux_ranocha, flux_kennedy_gruber, flux_shima_etal,

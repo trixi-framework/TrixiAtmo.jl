@@ -79,6 +79,16 @@ struct CompressibleEulerTotalEnergyEquations2D{RealT <: Real} <:
     end
 end
 
+# Together with the specialization of `Adapt.adapt_structure` in Trixi.jl,
+# this allows to move semidiscretizations and their components including
+# the equations to GPUs and adapt the floating point type, e.g.,
+# to `Float32` to improve performance on GPUs.
+function Base.similar(equations::CompressibleEulerTotalEnergyEquations2D,
+                      ::Type{NewRealT}) where {NewRealT}
+    c_p, c_v, gravity = convert.(NewRealT, (equations.c_p, equations.c_v, equations.g))
+    return CompressibleEulerTotalEnergyEquations2D(; c_p, c_v, gravity)
+end
+
 function varnames(::typeof(cons2cons), ::CompressibleEulerTotalEnergyEquations2D)
     ("rho", "rho_v1", "rho_v2", "rho_e")
 end
@@ -150,6 +160,23 @@ end
                                               surface_flux_function::typeof(flux_lmars_combined),
                                               equations::CompressibleEulerTotalEnergyEquations2D)
     u_boundary = slip_wall_boundary_state(u_inner, normal_direction, equations)
+
+    # calculate the boundary flux
+    flux, _ = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
+                                    normal_direction, equations)
+
+    return flux
+end
+
+# Dirichlet boundary condition for the combined surface flux, which returns only the first
+# contribution of the surface flux as above. The nonconservative gravity term vanishes on
+# the boundary since the inner auxiliary variables are used on both sides.
+@inline function (boundary_condition::BoundaryConditionDirichlet)(u_inner, aux_inner,
+                                                                  normal_direction::AbstractVector,
+                                                                  x, t,
+                                                                  surface_flux_function::typeof(flux_lmars_combined),
+                                                                  equations::CompressibleEulerTotalEnergyEquations2D)
+    u_boundary = boundary_condition.boundary_value_function(x, t, equations)
 
     # calculate the boundary flux
     flux, _ = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
