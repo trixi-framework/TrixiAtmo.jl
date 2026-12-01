@@ -93,10 +93,23 @@ end
         @test eltype(@inferred flux_etec(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
                                          equations)) ==
               RealT
-        for i in 1:2
-            @test eltype(@inferred flux_lmars_es(u_ll, u_rr, aux_ll, aux_rr,
-                                                 normal_direction, equations)[i]) ==
-                  RealT
+        for flux_function in (flux_lmars_es, flux_lmars_combined, flux_etec_artiano_etal)
+            for i in 1:2
+                @test eltype(@inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
+                                                     normal_direction, equations)[i]) ==
+                      RealT
+            end
+        end
+        for surface_flux_function in (flux_lmars_es, flux_lmars_combined)
+            @test eltype(@inferred boundary_condition_slip_wall(u_inner, aux_inner,
+                                                                normal_direction, x, t,
+                                                                surface_flux_function,
+                                                                equations)) == RealT
+            boundary_condition = BoundaryConditionDirichlet((x, t, equations) -> u)
+            @test eltype(@inferred boundary_condition(u_inner, aux_inner,
+                                                      normal_direction, x, t,
+                                                      surface_flux_function,
+                                                      equations)) == RealT
         end
 
         x_2d = SVector(zero(RealT), one(RealT))

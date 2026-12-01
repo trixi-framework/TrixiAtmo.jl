@@ -56,8 +56,9 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
 # This is particularly useful when changing the `storage_type` to a GPU array
 # type such as `MtlArray` (Apple), `ROCArray` (AMD), or `CuArray` (NVIDIA CUDA).
 # On GPUs, the surface and volume fluxes must combine the conservative and nonconservative
-# contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, and the time
-# integrator must not use `thread = Trixi.Threaded()`.
+# contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, e.g.,
+# `surface_flux = flux_lmars_combined` and
+# `volume_flux = flux_etec_artiano_etal`.
 semi = trixi_adapt(semi; real_type, storage_type = nothing)
 
 ###############################################################################
@@ -87,6 +88,7 @@ callbacks = CallbackSet(summary_callback,
 
 ###############################################################################
 # run the simulation
+# Use `SSPRK43()` without `thread = Trixi.Threaded()` on GPUs
 time_integrator = SSPRK43(thread = Trixi.Threaded())
 sol = solve(ode, time_integrator;
             maxiters = 1.0e7, ode_default_options()..., callback = callbacks)

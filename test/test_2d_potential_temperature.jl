@@ -99,6 +99,33 @@ end
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
+@testitem "Euler potential temperature 2D: elixir_potential_temperature_schaer_mountain with combined fluxes" setup=[
+    Setup,
+    EulerPotentialTemperature2D
+] tags=[:euler_potential_temperature_2d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
+                                 "elixir_potential_temperature_schaer_mountain.jl"),
+                        l2=[
+                            0.00010948264917453087,
+                            0.09903481134935169,
+                            0.09822804596320808,
+                            0.004246742748260301
+                        ],
+                        linf=[
+                            0.0017570540164735249,
+                            2.3792558995181707,
+                            2.354163023687955,
+                            0.0764797692902448
+                        ],
+                        tspan=(0.0, 360.0), cells_per_dimension=(20, 12),
+                        atol=1e-5,
+                        surface_flux=flux_lmars_combined,
+                        volume_flux=flux_etec_artiano_etal)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_well_balanced_curvilinear" setup=[
     Setup,
     EulerPotentialTemperature2D
