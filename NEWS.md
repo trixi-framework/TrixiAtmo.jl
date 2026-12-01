@@ -8,6 +8,14 @@ for human readability.
 ## Changes in the v0.2 lifecycle
 
 #### Added
+- The `CompressibleEulerTotalEnergyEquations2D` are the compressible Euler equations with
+  gravity whose total energy includes the potential energy, so that the energy is conserved
+  and gravity enters only the momentum equations. As the other compressible Euler
+  equations, they store the geopotential as auxiliary variable. They support the gravity
+  terms `flux_nonconservative_waruszewski_etal` (entropy conservative together with
+  `flux_ranocha` or `flux_chandrashekar`), `flux_nonconservative_isothermal`, and
+  `flux_nonconservative_souza_etal`, as well as the combined fluxes `flux_lmars_combined`
+  and `flux_kennedy_gruber_souza_etal` ([#79]).
 
 #### Changed
 
