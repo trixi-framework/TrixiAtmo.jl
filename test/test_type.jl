@@ -604,7 +604,8 @@ end
             @test eltype(@inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
                                                  normal_direction, equations)) == RealT
         end
-        for flux_function in (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+        for flux_function in (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                              flux_ranocha_waruszewski_etal)
             flux_left, flux_right = @inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
                                                             normal_direction, equations)
             @test eltype(flux_left) == RealT
@@ -674,7 +675,8 @@ end
             @test eltype(@inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
                                                  normal_direction, equations)) == RealT
         end
-        for flux_function in (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+        for flux_function in (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                              flux_ranocha_waruszewski_etal)
             flux_left, flux_right = @inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
                                                             normal_direction, equations)
             @test eltype(flux_left) == RealT

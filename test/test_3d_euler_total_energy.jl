@@ -9,23 +9,34 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_total_energy_baroclinic_instability.jl"),
                         l2=[
-                            6.540849633737609e-7,
-                            0.00019729478476977877,
-                            0.00042458542703196,
-                            0.00018720499335852614,
-                            0.07684115237589104
+                            0.0030202347586248124,
+                            0.04778489639036083,
+                            0.048805714706964404,
+                            0.011826131069331735,
+                            562.0242701477302
                         ],
                         linf=[
-                            4.425235646365877e-6,
-                            0.024273602880404255,
-                            0.0457032189950376,
-                            0.02270956143935811,
-                            0.7244735884887632
+                            0.02073190080190712,
+                            0.8117685138810631,
+                            1.3171519273509604,
+                            0.8940919168483035,
+                            2980.393859257456
                         ],
-                        tspan=(0.0, 0.01), tol=1e-15, atol=1e-8)
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
+                        dt=20)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+
+    # Check that the total mass is conserved up to round-off errors. The explicit part of
+    # the scheme is conservative, and the implicit stages conserve the mass since the
+    # change of variables of the vertically implicit Jacobian does not change the density.
+    integral_initial = Trixi.integrate((u, aux, equations) -> u[1], ode.u0, semi)
+    integral_final = Trixi.integrate((u, aux, equations) -> u[1], sol.u[end], semi)
+    @test isapprox(integral_final, integral_initial, rtol = 1e-13)
 end
 
 @testitem "Euler total energy 3D: elixir_total_energy_held_suarez" setup=[

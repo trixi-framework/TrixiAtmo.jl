@@ -21,7 +21,8 @@
     JacobianVerticalTwoSided(; c = 340)
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
-gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) on a
+gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) or the
+[`CompressibleEulerTotalEnergyEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
@@ -48,6 +49,12 @@ the equations in the radial direction, projected onto the vertical direction, al
 geopotential of the semidiscretization yields a gravitational acceleration that varies with
 the height (e.g., `phi = g a (norm(x) - a) / norm(x)` with the radius `a` of the Earth in
 [`aux_field_gravity_earth`](@ref)).
+
+For the [`CompressibleEulerTotalEnergyEquations3D`](@ref), the Jacobian of the
+potential temperature formulation is used after a change of variables, see
+`JacobianVerticalTwoSidedTotalEnergyCache`. This is possible since linearly implicit
+methods only require an approximation of the Jacobian. However, the implicit stages
+conserve only the mass exactly, but not the total energy.
 
 ### Permutation
 The unknowns of a column are the density `rho`, the vertical momentum `rho_w`, i.e., the
@@ -271,11 +278,24 @@ function check_axes_columns(jacobian::JacobianVerticalTwoSidedCache)
 end
 
 function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, semi, u_ode)
-    (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquations3D)
-        throw(ArgumentError("`JacobianVerticalTwoSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquations3D`"))
-    end
+    return create_cache_jacobian(jacobian, semi.equations, semi, u_ode)
+end
+
+function create_cache_jacobian(jacobian::JacobianVerticalTwoSided,
+                               ::CompressibleEulerPotentialTemperatureEquations3D, semi,
+                               u_ode)
+    return create_cache_jacobian_two_sided(jacobian, semi)
+end
+
+function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, equations, semi,
+                               u_ode)
+    throw(ArgumentError("`JacobianVerticalTwoSided` requires the " *
+                        "`CompressibleEulerPotentialTemperatureEquations3D` or the " *
+                        "`CompressibleEulerTotalEnergyEquations3D`"))
+end
+
+function create_cache_jacobian_two_sided(jacobian::JacobianVerticalTwoSided, semi)
+    (; mesh, solver, cache) = semi
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
     nelements_ = nelements(solver, cache)
@@ -350,7 +370,7 @@ function update_jacobian!(jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
                                                                           u, jacobian,
                                                                           semi)
     @trixi_timeit_ext backend timer() "fill Jacobian" fill_jacobian!(backend, jacobian,
-                                                                     semi.equations,
+                                                                     potential_temperature_equations(semi.equations),
                                                                      gamma_dt)
     @trixi_timeit_ext backend timer() "boundary Schur complement" schur_complement_boundary!(backend,
                                                                                              jacobian,

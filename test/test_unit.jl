@@ -437,7 +437,8 @@ end
 
     flux_functions = (flux_ranocha, flux_chandrashekar, flux_shima_etal,
                       flux_kennedy_gruber, FluxLMARS(340))
-    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                               flux_ranocha_waruszewski_etal)
     gravity_terms = (flux_nonconservative_waruszewski_etal,
                      flux_nonconservative_isothermal, flux_nonconservative_souza_etal)
 
@@ -579,7 +580,8 @@ end
 
     flux_functions = (flux_ranocha, flux_chandrashekar, flux_shima_etal,
                       flux_kennedy_gruber, FluxLMARS(340))
-    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                               flux_ranocha_waruszewski_etal)
     gravity_terms = (flux_nonconservative_waruszewski_etal,
                      flux_nonconservative_isothermal, flux_nonconservative_souza_etal)
 
@@ -617,6 +619,17 @@ end
               flux_kg +
               0.5 * flux_nonconservative_souza_etal(u_rr, u_ll, aux_rr, aux_ll,
                                               normal_direction, equations)
+        flux_left, flux_right = flux_ranocha_waruszewski_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                              normal_direction, equations)
+        flux_r = flux_ranocha(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+        @test flux_left ≈
+              flux_r +
+              0.5 * flux_nonconservative_waruszewski_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                    normal_direction, equations)
+        @test flux_right ≈
+              flux_r +
+              0.5 * flux_nonconservative_waruszewski_etal(u_rr, u_ll, aux_rr, aux_ll,
+                                                    normal_direction, equations)
         flux_left, flux_right = flux_lmars_combined(u_ll, u_rr, aux_ll, aux_rr,
                                                     normal_direction, equations)
         @test flux_left == flux_right
