@@ -100,3 +100,28 @@ end
     # (e.g., from type instabilities)
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
+
+@testitem "Euler total energy 2D: elixir_total_energy_schaer_mountain" setup=[
+    Setup,
+    EulerTotalEnergy2D
+] tags=[:euler_total_energy_2d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
+                                 "elixir_total_energy_schaer_mountain.jl"),
+                        l2=[
+                            0.00011125845202378635,
+                            0.10160758846074451,
+                            0.09450230377113614,
+                            4.28847206202328
+                        ],
+                        linf=[
+                            0.0018230490010300304,
+                            3.0016478006460368,
+                            2.340445408461881,
+                            61.937493275880115
+                        ],
+                        tspan=(0.0, 360.0), cells_per_dimension=(20, 12),
+                        atol=1e-5)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
