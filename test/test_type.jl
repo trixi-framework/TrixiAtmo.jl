@@ -429,6 +429,10 @@ end
         equations = @inferred CompressibleEulerEnergyEquations2D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
                                                                  gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerEnergyEquations2D{NewRealT}
+        end
 
         x = SVector(zero(RealT))
         t = zero(RealT)
@@ -499,6 +503,10 @@ end
         equations = @inferred CompressibleEulerEnergyEquations3D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
                                                                  gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerEnergyEquations3D{NewRealT}
+        end
 
         x = SVector(zero(RealT))
         t = zero(RealT)
@@ -635,6 +643,10 @@ end
         equations = @inferred CompressibleEulerInternalEnergyEquations2D(c_p = RealT(1004),
                                                                          c_v = RealT(717),
                                                                          gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerInternalEnergyEquations2D{NewRealT}
+        end
         x = SVector(zero(RealT))
         t = zero(RealT)
         u = u_ll = u_rr = u_inner = cons = SVector(one(RealT), one(RealT), one(RealT),
@@ -686,6 +698,10 @@ end
         equations = @inferred CompressibleEulerVectorInvariantEquations3D(c_p = RealT(1004),
                                                                           c_v = RealT(717),
                                                                           gravity = RealT(EARTH_GRAVITATIONAL_ACCELERATION))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerVectorInvariantEquations3D{NewRealT}
+        end
 
         u = u_ll = u_rr = cons = SVector(one(RealT), one(RealT), one(RealT),
                                          one(RealT), one(RealT))
