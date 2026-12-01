@@ -60,11 +60,14 @@ summary_callback = SummaryCallback()
 
 analysis_interval = 1000
 analysis_callback = AnalysisCallback(semi, interval = analysis_interval,
-                                     analysis_integrals = ())
+                                     analysis_integrals = (),
+                                     extra_analysis_errors = (:conservation_error,),
+                                     analysis_polydeg = polydeg)
 
 alive_callback = AliveCallback(analysis_interval = analysis_interval)
 
-save_solution = SaveSolutionCallback(dt = 100, save_initial_solution = true,
+save_solution = SaveSolutionCallback(dt = T * SECONDS_PER_DAY / 10,
+                                     save_initial_solution = true,
                                      save_final_solution = true)
 
 callbacks = CallbackSet(summary_callback,
