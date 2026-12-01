@@ -7,6 +7,8 @@
 using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
+real_type = nothing # e.g., `Float32` to run on GPUs, see `trixi_adapt` below
+
 ###############################################################################
 # semidiscretization of the compressible Euler equations
 equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004,
@@ -19,7 +21,10 @@ setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01
                           damping_rate = 0.03)
 aux_field = aux_field_gravity
 
-boundary = BoundaryConditionDirichlet(setup)
+# `trixi_adapt` converts the setup used as initial condition and source terms, but not the
+# one of the Dirichlet boundary conditions
+boundary = BoundaryConditionDirichlet(isnothing(real_type) ? setup :
+                                      similar(setup, real_type))
 boundary_conditions = (; x_neg = boundary,
                        x_pos = boundary,
                        y_neg = boundary_condition_slip_wall,
@@ -53,7 +58,7 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
 # On GPUs, the surface and volume fluxes must combine the conservative and nonconservative
 # contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, and the time
 # integrator must not use `thread = Trixi.Threaded()`.
-semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing)
+semi = trixi_adapt(semi; real_type, storage_type = nothing)
 
 ###############################################################################
 # ODE solvers, callbacks etc.
