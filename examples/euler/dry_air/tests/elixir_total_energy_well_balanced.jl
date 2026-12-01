@@ -59,7 +59,8 @@ tspan = (0, 0.4)
 summary_callback = SummaryCallback()
 
 analysis_interval = 10
-analysis_callback = AnalysisCallback(semi, interval = analysis_interval)
+analysis_callback = AnalysisCallback(semi, interval = analysis_interval,
+                                     analysis_polydeg = polydeg)
 
 alive_callback = AliveCallback(analysis_interval = analysis_interval)
 

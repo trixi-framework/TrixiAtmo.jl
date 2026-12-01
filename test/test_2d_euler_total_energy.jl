@@ -9,16 +9,16 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_total_energy_well_balanced.jl"),
                         l2=[
-                            1.0473882970921303e-7,
-                            9.595466659219553e-13,
-                            9.646480530830712e-13,
-                            0.00424027727251865
+                            5.916345917827097e-16,
+                            1.0858409345409527e-12,
+                            1.0867740088635619e-12,
+                            1.689060847260525e-10
                         ],
                         linf=[
-                            3.112278177397343e-7,
+                            8.659739592076221e-15,
                             1.560717891030328e-11,
                             1.5434719867617588e-11,
-                            0.012442580569768324
+                            2.066371962428093e-9
                         ], atol=1e-11)
     # The isothermal atmosphere at rest is a discrete steady state
     @test maximum(abs, Trixi.wrap_array(sol.u[end], semi)[2:3, :, :, :]) < 1.0e-10
