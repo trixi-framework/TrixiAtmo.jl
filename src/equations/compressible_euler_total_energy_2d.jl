@@ -262,8 +262,7 @@ end
                                     normal_direction::AbstractVector,
                                     equations::CompressibleEulerTotalEnergyEquations2D)
 
-Gravity term of the momentum equations with the arithmetic mean of the density, used
-together with [`flux_kennedy_gruber`](@ref) by
+Gravity term of the momentum equations with the arithmetic mean of the density by
 -  Souza et al.
    The Flux-Differencing Discontinuous {G}alerkin Method Applied to
    an Idealized Fully Compressible Nonhydrostatic Dry Atmosphere

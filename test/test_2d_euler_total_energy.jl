@@ -120,7 +120,11 @@ end
                             61.937543743493734
                         ],
                         tspan=(0.0, 360.0), cells_per_dimension=(20, 12),
-                        atol=1e-5)
+                        # The Linf error of `rho_e` (about 62) differs by up to 8e-7
+                        # relative to its value between CI runners with identical
+                        # package versions due to hardware-dependent rounding, i.e., by
+                        # 2e-10 relative to `rho_e` itself
+                        atol=1e-5, rtol=5e-6)
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
