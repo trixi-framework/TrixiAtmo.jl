@@ -16,7 +16,7 @@ using Printf: @sprintf
 using Static: True, False
 using StrideArrays: PtrArray
 using StaticArrayInterface: static_size
-using LinearAlgebra: Diagonal, I, UpperTriangular, cross, norm, dot, det, diagm, istril, normalize
+using LinearAlgebra: Diagonal, I, UpperTriangular, cross, norm, dot, det, diagm, istril
 using Reexport: @reexport
 using LoopVectorization: @turbo
 using QuadGK: quadgk
@@ -80,8 +80,8 @@ export CompressibleMoistEulerEquations2D,
        KesslerMicrophysics,
        CompressibleEulerEnergyEquations2D,
        CompressibleEulerTotalEnergyEquations2D,
-       CompressibleEulerEquationsWithGravity3D,
        CompressibleEulerEnergyEquations3D,
+       CompressibleEulerTotalEnergyEquations3D,
        CompressibleEulerInternalEnergyEquations2D,
        CompressibleEulerVectorInvariantEquations3D
 
