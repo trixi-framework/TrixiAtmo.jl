@@ -79,6 +79,7 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerMoistPotentialTemperatureEquations3D,
        KesslerMicrophysics,
        CompressibleEulerEnergyEquations2D,
+       CompressibleEulerTotalEnergyEquations2D,
        CompressibleEulerEnergyEquations3D,
        CompressibleEulerInternalEnergyEquations2D,
        CompressibleEulerVectorInvariantEquations3D
