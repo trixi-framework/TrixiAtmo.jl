@@ -72,7 +72,7 @@ export CompressibleMoistEulerEquations2D,
        CompressibleRainyEulerEquations2D,
        CovariantLinearAdvectionEquation2D, CovariantShallowWaterEquations2D,
        CovariantEulerEnergyEquations2D,
-       ShallowWaterEquations3D, SplitCovariantShallowWaterEquations2D,
+       ShallowWaterEquations3D,
        CompressibleEulerPotentialTemperatureEquations1D,
        CompressibleEulerPotentialTemperatureEquations2D,
        CompressibleEulerPotentialTemperatureEquations3D,
@@ -85,6 +85,7 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerVectorInvariantEquations3D
 
 export GlobalCartesianCoordinates, GlobalSphericalCoordinates
+export DivergenceForm, SkewSymmetricForm
 
 export NonlinearSolveDG
 
@@ -93,8 +94,7 @@ export SSPRW32, ROS2, ARK2, ARS232, ARS343
 
 export flux_chandrashekar, FluxLMARS
 
-export flux_nonconservative_zeros, flux_nonconservative_ec,
-       flux_nonconservative_surface_simplified, source_terms_geometric_coriolis,
+export flux_nonconservative_zeros, source_terms_geometric_coriolis,
        source_terms_coriolis, source_terms_coriolis_lagrange_multiplier,
        source_terms_gravity, flux_tec, flux_etec, flux_nonconservative_souza_etal,
        flux_nonconservative_artiano_etal,
@@ -102,7 +102,8 @@ export flux_nonconservative_zeros, flux_nonconservative_ec,
        flux_ec_rain, flux_LMARS, flux_nonconservative_es, flux_conservative_es,
        flux_conservative_etec, flux_nonconservative_etec
 
-export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es
+export flux_lmars_combined,
+       flux_kennedy_gruber_souza_etal, flux_lmars_es
 
 export source_terms_lagrange_multiplier, clean_solution_lagrange_multiplier!
 

@@ -11,7 +11,8 @@ initial_condition = initial_condition_barotropic_instability
 
 equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
                                              EARTH_ROTATION_RATE,
-                                             global_coordinate_system = GlobalCartesianCoordinates())
+                                             global_coordinate_system = GlobalCartesianCoordinates(),
+                                             formulation = DivergenceForm())
 
 ###############################################################################
 # Build DG solver.

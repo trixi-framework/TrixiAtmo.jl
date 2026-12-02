@@ -576,15 +576,34 @@ end
     end
 end
 
-@testitem "Unit: Consistency check for split covariant shallow water fluxes: SWE" setup=[Setup] tags=[:unit_fluxes] begin
-    # Set up equations and dummy conservative variables state
-    equations = SplitCovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
-                                                      EARTH_ROTATION_RATE)
+@testitem "Unit: Consistency check for covariant shallow water fluxes: SWE" setup=[Setup] tags=[:unit_fluxes] begin
+    equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
+                                                 EARTH_ROTATION_RATE,
+                                                 formulation = SkewSymmetricForm())
     u = SVector(1.1, -0.5, 2.34)
-    aux_vars = SVector{26}(ones(26))
+    aux_vars = zeros(26)
+    TrixiAtmo.calc_aux_node!(aux_vars,
+                             hcat(SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0)),
+                             SVector(0.0, 0.0, 0.0), equations, nothing)
     orientation = 1
-    @test flux_ec(u, u, aux_vars, aux_vars, orientation, equations) ≈
+    @test flux_ec(u, u, aux_vars, aux_vars, orientation, equations)[1] ≈
           flux(u, aux_vars, orientation, equations)
+end
+
+@testitem "Unit: Variable names and Cartesian conversion for covariant shallow water" setup=[Setup] tags=[:unit_fluxes] begin
+    equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
+                                                 EARTH_ROTATION_RATE,
+                                                 global_coordinate_system = GlobalSphericalCoordinates())
+
+    @test varnames(cons2prim, equations) == ("H", "vcon1", "vcon2")
+    @test varnames(contravariant2global, equations) == ("h", "h_v1", "h_v2", "h_v3")
+
+    # At x = (1, 1, 1), the longitude, latitude, and radial unit vectors are
+    # (-1, 1, 0) / sqrt(2), (-1, -1, 2) / sqrt(6), and (1, 1, 1) / sqrt(3).
+    x = SVector(1.0, 1.0, 1.0)
+    u = SVector(2.0, 3.0, 5.0, 7.0)
+    @test TrixiAtmo.cartesian2global(u, x, equations) ≈
+          SVector(2.0, sqrt(2.0), sqrt(6.0), 5 * sqrt(3.0))
 end
 
 @testitem "Unit: Consistency check for EC flux with Rainy Euler" setup=[Setup] tags=[:unit_fluxes] begin

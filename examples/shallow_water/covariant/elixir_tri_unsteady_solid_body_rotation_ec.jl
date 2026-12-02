@@ -9,17 +9,18 @@ using OrdinaryDiffEqLowStorageRK, Trixi, TrixiAtmo
 
 initial_condition = initial_condition_unsteady_solid_body_rotation
 
-equations = SplitCovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
-                                                  EARTH_ROTATION_RATE,
-                                                  global_coordinate_system = GlobalCartesianCoordinates())
+equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
+                                             EARTH_ROTATION_RATE,
+                                             global_coordinate_system = GlobalCartesianCoordinates(),
+                                             formulation = SkewSymmetricForm())
 
 ###############################################################################
 # Build DG solver.
 
 polydeg = 3
 
-volume_flux = (flux_ec, flux_nonconservative_ec)
-surface_flux = (flux_ec, flux_nonconservative_surface_simplified)
+volume_flux = flux_ec
+surface_flux = flux_ec
 
 dg = DGMulti(polydeg = polydeg, element_type = Tri(), approximation_type = SBP(),
              surface_integral = SurfaceIntegralWeakForm(surface_flux),
