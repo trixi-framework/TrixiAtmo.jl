@@ -214,6 +214,56 @@ end
     return SVector(zero(eltype(u_ll)), f2, f3)
 end
 
+"""
+    flux_ec_combined(u_i, u_j, aux_i, aux_j, direction,
+                     equations::SplitCovariantShallowWaterEquations2D)
+
+Entropy-conservative volume and interface flux for covariant DGMulti flux differencing. Returns the
+two nodal contributions for the same reference-space direction. Each contains the
+symmetric conservative flux and half the nonconservative flux in its own argument order.
+"""
+@inline function flux_ec_combined(u_i, u_j, aux_i, aux_j, direction::AbstractVector,
+                                  equations::SplitCovariantShallowWaterEquations2D)
+    J_i, J_j = area_element(aux_i, equations), area_element(aux_j, equations)
+    normal_momentum_i = dot(direction, momentum_contravariant(u_i, equations))
+    normal_momentum_j = dot(direction, momentum_contravariant(u_j, equations))
+    mass_flux_i, mass_flux_j = J_i * normal_momentum_i, J_j * normal_momentum_j
+    mass_flux = 0.5f0 * (mass_flux_i + mass_flux_j)
+
+    velocity_i = velocity_contravariant(u_i, equations)
+    velocity_j = velocity_contravariant(u_j, equations)
+    velocity_cov_i = metric_covariant(aux_i, equations) * velocity_i
+    velocity_cov_j = metric_covariant(aux_j, equations) * velocity_j
+
+    h_i, h_j = waterheight(u_i, equations), waterheight(u_j, equations)
+    bottom_jump = bottom_topography(aux_j, equations) -
+                  bottom_topography(aux_i, equations)
+    half_gravity = 0.5f0 * equations.gravity
+    pressure_scale_i = half_gravity * h_i * (h_j + bottom_jump)
+    pressure_scale_j = half_gravity * h_j * (h_i - bottom_jump)
+
+    # The curvature term cancels one cross term in the advective momentum flux.
+    momentum_common = 0.25f0 * (mass_flux_i * velocity_i + mass_flux_j * velocity_j)
+    metric_momentum_i = J_i * (metric_contravariant(aux_i, equations) *
+                         (0.25f0 * normal_momentum_i * velocity_cov_j +
+                          pressure_scale_i * direction))
+    metric_momentum_j = J_j * (metric_contravariant(aux_j, equations) *
+                         (0.25f0 * normal_momentum_j * velocity_cov_i +
+                          pressure_scale_j * direction))
+    momentum_flux_i = momentum_common + 0.25f0 * mass_flux_j * velocity_i +
+                      metric_momentum_i
+    momentum_flux_j = momentum_common + 0.25f0 * mass_flux_i * velocity_j +
+                      metric_momentum_j
+
+    return SVector(mass_flux, momentum_flux_i...),
+           SVector(mass_flux, momentum_flux_j...)
+end
+
+@inline function Trixi.combine_conservative_and_nonconservative_fluxes(::typeof(flux_ec_combined),
+                                                                       ::SplitCovariantShallowWaterEquations2D)
+    return True()
+end
+
 @doc raw"""
     flux_nonconservative_surface_simplified(u_ll, u_rr, aux_vars_ll, aux_vars_rr,
                                             orientation::Integer,
@@ -266,6 +316,38 @@ end
     f3 = J_ll * pressure_term[2]
 
     return SVector(zero(eltype(u_ll)), f2, f3)
+end
+
+"""
+    flux_ec_surface_simplified(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                               equations::SplitCovariantShallowWaterEquations2D)
+
+Combined entropy-conservative interface flux for a continuous discrete bottom. Both
+states and the normal must be expressed in the same element basis with a common face
+metric. In this basis the curvature correction vanishes and the remaining pressure
+term is symmetric, so both contributions for the supplied normal are equal.
+"""
+@inline function flux_ec_surface_simplified(u_ll, u_rr, aux_ll, aux_rr,
+                                            normal_direction::AbstractVector,
+                                            equations::SplitCovariantShallowWaterEquations2D)
+    J = area_element(aux_ll, equations)
+    Gcon = metric_contravariant(aux_ll, equations)
+    momentum_sum = momentum_contravariant(u_ll, equations) +
+                   momentum_contravariant(u_rr, equations)
+    velocity_sum = velocity_contravariant(u_ll, equations) +
+                   velocity_contravariant(u_rr, equations)
+    mass_flux = 0.5f0 * J * dot(normal_direction, momentum_sum)
+    pressure = 0.5f0 * J * equations.gravity *
+               waterheight(u_ll, equations) * waterheight(u_rr, equations)
+    momentum_flux = (0.5f0 * mass_flux) * velocity_sum +
+                    pressure * (Gcon * normal_direction)
+    flux = SVector(mass_flux, momentum_flux...)
+    return flux, flux
+end
+
+@inline function Trixi.combine_conservative_and_nonconservative_fluxes(::typeof(flux_ec_surface_simplified),
+                                                                       ::SplitCovariantShallowWaterEquations2D)
+    return True()
 end
 
 # Geometric and Coriolis source terms for a rotating sphere for use with the modified

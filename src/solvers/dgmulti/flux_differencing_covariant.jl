@@ -46,43 +46,57 @@ function Trixi.create_cache_hyperbolic(mesh::DGMultiMesh,
             du_local_threaded,)
 end
 
+# Both nodal fluxes use the same direction. The traversal applies the skew sign.
+@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
+                                            ::False, ::False, volume_flux, equations)
+    forward_flux = volume_flux(u_i, u_j, aux_i, aux_j, direction, equations)
+    return forward_flux, forward_flux
+end
+
+@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
+                                            ::True, ::False, volume_flux, equations)
+    flux_conservative, flux_nonconservative = volume_flux
+    conservative = flux_conservative(u_i, u_j, aux_i, aux_j, direction, equations)
+    nonconservative_ij = flux_nonconservative(u_i, u_j, aux_i, aux_j, direction,
+                                              equations)
+    nonconservative_ji = flux_nonconservative(u_j, u_i, aux_j, aux_i, direction,
+                                              equations)
+
+    return (conservative + 0.5f0 * nonconservative_ij,
+            conservative + 0.5f0 * nonconservative_ji)
+end
+
+@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
+                                            ::True, ::True, volume_flux, equations)
+    return volume_flux(u_i, u_j, aux_i, aux_j, direction, equations)
+end
+
 @inline function Trixi.local_flux_differencing!(du_local, u_local, aux_local,
                                                 element_index,
-                                                have_nonconservative_terms::True,
+                                                nonconservative_terms::True,
                                                 volume_flux,
-                                                has_sparse_operators::False, mesh,
+                                                has_sparse_operators::False,
+                                                mesh,
                                                 equations::AbstractCovariantEquations{NDIMS},
                                                 dg, cache) where {NDIMS}
-    @unpack Qrst_skew = cache
-    flux_conservative, flux_nonconservative = volume_flux
-    row_ids = axes(first(Qrst_skew), 1)
-    for i in row_ids
-        u_i = u_local[i]
-        aux_i = aux_local[i]
-        for j in row_ids
-            normal_direction = SVector(ntuple(d -> Qrst_skew[d][i, j], Val(NDIMS)))
-            # We use the symmetry of the volume flux and the anti-symmetry
-            # of the derivative operator to save half of the volume flux
-            # computations.
-            if j > i
-                u_j = u_local[j]
-                aux_j = aux_local[j]
-                AF_ij = 2 * flux_conservative(u_i, u_j, aux_i, aux_j, normal_direction,
-                                          equations)
-                du_local[i] = du_local[i] + AF_ij
-                du_local[j] = du_local[j] - AF_ij # Due to skew-symmetry
-            end
-            # Non-conservative terms use the full (non-symmetric) loop.
-            # The 0.5f0 factor on the normal direction is necessary for the nonconservative
-            # fluxes based on the interpretation of global SBP operators.
-            # See also `calc_interface_flux!` with `have_nonconservative_terms::True`
-            # in src/solvers/dgsem_tree/dg_1d.jl
-            f_nc = flux_nonconservative(u_i, u_local[j], aux_i, aux_local[j],
-                                        0.5f0 * normal_direction,
-                                        equations)
-            du_local[i] = du_local[i] + 2 * f_nc
+    Qrst_skew = cache.Qrst_skew
+    nodes = axes(first(Qrst_skew), 1)
+    combined = Trixi.combine_conservative_and_nonconservative_fluxes(volume_flux,
+                                                                     equations)
+    @inbounds for i in nodes
+        u_i, aux_i = u_local[i], aux_local[i]
+        for j in (i + 1):last(nodes)
+            # The dense cache stores half the skew difference.
+            direction = SVector(ntuple(d -> 2 * Qrst_skew[d][i, j], Val(NDIMS)))
+            flux_i, flux_j = flux_covariant_volume_pair(u_i, u_local[j], aux_i,
+                                                        aux_local[j], direction,
+                                                        nonconservative_terms, combined,
+                                                        volume_flux, equations)
+            du_local[i] += flux_i
+            du_local[j] -= flux_j
         end
     end
+    return nothing
 end
 
 @inline function Trixi.volume_integral_kernel!(du, u, element, mesh::DGMultiMesh,
