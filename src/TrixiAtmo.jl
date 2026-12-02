@@ -20,7 +20,7 @@ using LinearAlgebra: Diagonal, I, UpperTriangular, cross, norm, dot, det, diagm,
 using Reexport: @reexport
 using LoopVectorization: @turbo
 using QuadGK: quadgk
-using ForwardDiff: derivative
+using ForwardDiff: ForwardDiff, derivative
 using HDF5: HDF5, h5open, attributes, create_dataset, datatype, dataspace
 
 @reexport using StaticArrays: SVector, SMatrix
@@ -78,6 +78,8 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerPotentialTemperatureEquations3D,
        CompressibleEulerMoistPotentialTemperatureEquations3D,
        KesslerMicrophysics,
+       TurbulentDiffusion3D, NoTurbulence, HorizontalVerticalTurbulence,
+       ConstantEddyViscosity,
        CompressibleEulerEnergyEquations2D,
        CompressibleEulerTotalEnergyEquations2D,
        CompressibleEulerEnergyEquations3D,
@@ -106,7 +108,8 @@ export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es
 
 export source_terms_lagrange_multiplier, clean_solution_lagrange_multiplier!
 
-export cons2prim_and_vorticity, contravariant2global, contravariant_cons2global_prim
+export cons2prim_and_vorticity, contravariant2global, contravariant_cons2global_prim,
+       cons2specific
 
 export P4estMeshCubedSphere2D, P4estMeshQuadIcosahedron2D, DGMultiMeshTriIcosahedron2D,
        MetricTermsCrossProduct, MetricTermsInvariantCurl, MetricTermsCovariant,

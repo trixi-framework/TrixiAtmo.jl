@@ -25,31 +25,39 @@ end
     return nothing
 end
 
+# Equations with the potential temperature (density) as prognostic variable and the
+# momentum, i.e., with the first variables `(rho, rho_v1, rho_v2, rho_v3, rho_theta)`, or
+# `rho_theta_v` for the `CompressibleEulerMoistPotentialTemperatureEquations3D`, on which
+# the pressure depends as on `rho_theta` for dry air
+const PotentialTemperatureEquations3D = Union{CompressibleEulerPotentialTemperatureEquations3D,
+                                              CompressibleEulerMoistPotentialTemperatureEquations3D}
+
 # Unknowns of the vertical Jacobian of the conservative variables `u`. The map is linear,
 # so that it also maps the right-hand side of the linear system.
 @inline function cons2hevi(u, vertical_direction,
-                           equations::CompressibleEulerPotentialTemperatureEquations3D)
+                           equations::PotentialTemperatureEquations3D)
     rho_v = SVector(u[2], u[3], u[4])
     return SVector(u[1], dot(vertical_direction, rho_v), u[5])
 end
 
 # Conservative variables of the solution of the linear system from the solution
-# `x_vertical` of the vertical Jacobian. The horizontal components of the momentum are not
-# unknowns of the vertical Jacobian and are solved with `J = 0`, i.e., their right-hand side
-# `b` is multiplied by `gamma_dt`.
+# `x_vertical` of the vertical Jacobian. The variables that are not unknowns of the vertical
+# Jacobian, i.e., the horizontal components of the momentum and the moisture variables, are
+# solved with `J = 0`, i.e., their right-hand side `b` is multiplied by `gamma_dt`.
 @inline function hevi2cons(x_vertical, b, vertical_direction, gamma_dt,
-                           equations::CompressibleEulerPotentialTemperatureEquations3D)
+                           equations::PotentialTemperatureEquations3D)
     rho, rho_w, rho_theta = x_vertical
     rho_v = SVector(b[2], b[3], b[4])
     rho_v = gamma_dt * rho_v +
             (rho_w - gamma_dt * dot(vertical_direction, rho_v)) * vertical_direction
-    return SVector(rho, rho_v[1], rho_v[2], rho_v[3], rho_theta)
+    return SVector(rho, rho_v[1], rho_v[2], rho_v[3], rho_theta,
+                   ntuple(v -> gamma_dt * b[5 + v], Val(nvariables(equations) - 5))...)
 end
 
 # Potential temperature and derivative of the pressure `p = K rho_theta^gamma` with respect
 # to `rho_theta` of the unknowns `u_vertical_node` of the vertical Jacobian
 @inline function hevi_pressure_derivative(u_vertical_node,
-                                          equations::CompressibleEulerPotentialTemperatureEquations3D)
+                                          equations::PotentialTemperatureEquations3D)
     rho, _, rho_theta = u_vertical_node
     theta = rho_theta / rho
     dp_drho_theta = (equations.gamma * equations.K) * rho_theta^(equations.gamma - 1)
