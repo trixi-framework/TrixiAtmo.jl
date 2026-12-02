@@ -118,20 +118,6 @@ have_nonconservative_terms(::CompressibleEulerTotalEnergyEquations2D) = Trixi.Tr
     return SVector(f1, f2, f3, f4)
 end
 
-# Mirror the normal momentum of the inner state to create the outer state of a slip wall
-@inline function slip_wall_boundary_state(u_inner, normal_direction,
-                                          equations::CompressibleEulerTotalEnergyEquations2D)
-    # normalize the outward pointing direction
-    normal = normal_direction / norm(normal_direction)
-    # compute the normal momentum
-    u_normal = normal[1] * u_inner[2] + normal[2] * u_inner[3]
-
-    return SVector(u_inner[1],
-                   u_inner[2] - 2 * u_normal * normal[1],
-                   u_inner[3] - 2 * u_normal * normal[2],
-                   u_inner[4])
-end
-
 # There are no separate auxiliary variables outside of the domain, so the inner ones are
 # used on both sides. Since the mirrored state has the same density, pressure, and
 # geopotential, the total energy is the same on both sides as well.
@@ -141,7 +127,18 @@ end
                                               surface_flux_functions,
                                               equations::CompressibleEulerTotalEnergyEquations2D)
     surface_flux_function, nonconservative_flux_function = surface_flux_functions
-    u_boundary = slip_wall_boundary_state(u_inner, normal_direction, equations)
+
+    # normalize the outward pointing direction
+    normal = normal_direction / norm(normal_direction)
+
+    # compute the normal momentum
+    u_normal = normal[1] * u_inner[2] + normal[2] * u_inner[3]
+
+    # create the "external" boundary solution state
+    u_boundary = SVector(u_inner[1],
+                         u_inner[2] - 2 * u_normal * normal[1],
+                         u_inner[3] - 2 * u_normal * normal[2],
+                         u_inner[4])
 
     # calculate the boundary flux
     flux = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
@@ -159,7 +156,17 @@ end
                                               x, t,
                                               surface_flux_function::typeof(flux_lmars_combined),
                                               equations::CompressibleEulerTotalEnergyEquations2D)
-    u_boundary = slip_wall_boundary_state(u_inner, normal_direction, equations)
+    # normalize the outward pointing direction
+    normal = normal_direction / norm(normal_direction)
+
+    # compute the normal momentum
+    u_normal = normal[1] * u_inner[2] + normal[2] * u_inner[3]
+
+    # create the "external" boundary solution state
+    u_boundary = SVector(u_inner[1],
+                         u_inner[2] - 2 * u_normal * normal[1],
+                         u_inner[3] - 2 * u_normal * normal[2],
+                         u_inner[4])
 
     # calculate the boundary flux
     flux, _ = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
