@@ -81,6 +81,7 @@ export CompressibleMoistEulerEquations2D,
        TurbulentDiffusion3D, NoTurbulence, HorizontalVerticalTurbulence,
        ConstantEddyViscosity,
        CompressibleEulerEnergyEquations2D,
+       CompressibleEulerTotalEnergyEquations2D,
        CompressibleEulerEnergyEquations3D,
        CompressibleEulerInternalEnergyEquations2D,
        CompressibleEulerVectorInvariantEquations3D

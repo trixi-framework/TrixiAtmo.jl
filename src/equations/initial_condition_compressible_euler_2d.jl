@@ -215,6 +215,30 @@ end
     return SVector(zero(eltype(u)), du2, du3, du4)
 end
 
+# Rayleigh damping for the total energy formulation. The momentum is relaxed towards the
+# background flow as above, and the total energy is relaxed towards the background total
+# energy per unit mass, which includes the kinetic and the potential energy.
+@inline function (setup::MountainWaveSetup)(u, aux, x, t,
+                                            equations::CompressibleEulerTotalEnergyEquations2D)
+    @unpack u0 = setup
+    @unpack z_damping_start, z_damping_end = setup
+    @unpack x_damping_start, x_damping_end, damping_rate = setup
+
+    rho, rho_v1, rho_v2, rho_e = u
+
+    damping = -rayleigh_damping_coefficient(x, damping_rate,
+                                            z_damping_start, z_damping_end,
+                                            x_damping_start, x_damping_end)
+
+    u_b = setup(x, t, equations)
+    e_b = u_b[4] / u_b[1]
+    du2 = (rho_v1 - rho * u0) * damping
+    du3 = rho_v2 * damping
+    du4 = (rho_e - rho * e_b) * damping
+
+    return SVector(zero(eltype(u)), du2, du3, du4)
+end
+
 @doc raw"""
     SchärMountain(; height, half_width, wavelength)
 
