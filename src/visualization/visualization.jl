@@ -377,7 +377,7 @@ function _triangulate(projection::LonLat, x, y, z)
     return (; x = lon, y = lat, triangles, point_indices)
 end
 
-# Convert Cartesian coordinates to longitude in `[0, 360)` and latitude in degrees
+# Convert Cartesian coordinates to longitude in `[0, 360]` and latitude in degrees
 function _cartesian_to_lon_lat(x, y, z)
     lon = similar(x)
     lat = similar(x)
