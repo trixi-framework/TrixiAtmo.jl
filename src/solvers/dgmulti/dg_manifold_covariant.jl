@@ -81,65 +81,28 @@ function Trixi.calc_volume_integral!(du, u, mesh::DGMultiMesh,
     return nothing
 end
 
-function Trixi.calc_interface_flux!(cache,
-                                    surface_integral::SurfaceIntegralWeakForm,
-                                    mesh::DGMultiMesh,
-                                    have_nonconservative_terms::False,
+function Trixi.calc_interface_flux!(cache, surface_integral::SurfaceIntegralWeakForm,
+                                    mesh::DGMultiMesh, nonconservative_terms::False,
                                     equations::AbstractCovariantEquations{NDIMS},
-                                    dg::DGMulti{NDIMS_AMBIENT}) where {NDIMS_AMBIENT,
-                                                                       NDIMS}
-    @unpack surface_flux = surface_integral
-    md = mesh.md
-    rd = dg.basis
-    @unpack mapM, mapP, Jf = md
-    @unpack nrstJ, Nfq = rd
-    (; u_face_values, flux_face_values) = cache.solution_container
-    (; aux_face_values) = cache.auxiliary_container
-    Trixi.@threaded for face_node_index in Trixi.each_face_node_global(mesh, dg, cache)
-
-        # inner (idM -> minus) and outer (idP -> plus) indices
-        idM, idP = mapM[face_node_index], mapP[face_node_index]
-        uM = u_face_values[idM]
-        uP = u_face_values[idP]
-        auxM = aux_face_values[idM]
-        auxP = aux_face_values[idP]
-
-        # Transform uP to the same coordinate system as uM
-        uP_global = contravariant2global(uP, auxP, equations)
-        uP_transformed_to_M = global2contravariant(uP_global, auxM, equations)
-
-        # Compute ref_index from face_node_index in order to access covariant normal vector
-        # in reference element coordinates.
-        ref_index = mod(face_node_index - 1, Nfq) + 1
-        normal = SVector{NDIMS}(getindex.(nrstJ, ref_index))
-
-        flux_face_values[idM] = surface_flux(uM, uP_transformed_to_M, auxM, auxM, normal,
-                                             equations)
-    end
-end
-
-# Each element visits the interface in its own basis and uses its own contribution.
-@inline function covariant_interface_flux(uM, uP, auxM, normal, equations, surface_flux,
-                                          ::True)
-    flux_M, _ = surface_flux(uM, uP, auxM, auxM, normal, equations)
-    return flux_M
-end
-
-@inline function covariant_interface_flux(uM, uP, auxM, normal, equations, surface_flux,
-                                          ::False)
-    conservative, nonconservative = surface_flux
-    return conservative(uM, uP, auxM, auxM, normal, equations) +
-           0.5f0 * nonconservative(uM, uP, auxM, auxM, normal, equations)
+                                    dg::DGMulti{NDIMS}) where {NDIMS}
+    return calc_interface_flux_covariant!(cache, surface_integral, mesh,
+                                          nonconservative_terms, equations, dg)
 end
 
 function Trixi.calc_interface_flux!(cache, surface_integral::SurfaceIntegralWeakForm,
-                                    mesh::DGMultiMesh,
-                                    have_nonconservative_terms::True,
+                                    mesh::DGMultiMesh, nonconservative_terms::True,
                                     equations::AbstractCovariantEquations{NDIMS},
                                     dg::DGMulti{NDIMS}) where {NDIMS}
+    return calc_interface_flux_covariant!(cache, surface_integral, mesh,
+                                          nonconservative_terms, equations, dg)
+end
+
+# Share the traversal and coordinate transformations for both flux representations.
+function calc_interface_flux_covariant!(cache, surface_integral, mesh,
+                                        nonconservative_terms,
+                                        equations::AbstractCovariantEquations{NDIMS},
+                                        dg) where {NDIMS}
     surface_flux = surface_integral.surface_flux
-    combined = Trixi.combine_conservative_and_nonconservative_fluxes(surface_flux,
-                                                                     equations)
     md = mesh.md
     rd = dg.basis
     @unpack mapM, mapP = md
@@ -168,10 +131,8 @@ function Trixi.calc_interface_flux!(cache, surface_integral::SurfaceIntegralWeak
             ref_index = mod(face_node_index - 1, Nfq) + 1
             normal = SVector{NDIMS}(getindex.(nrstJ, ref_index))
 
-            flux_face_values[idM] = covariant_interface_flux(uM, uP_transformed_to_M, auxM,
-                                                             normal, equations,
-                                                             surface_flux,
-                                                             combined)
+            flux = surface_flux(uM, uP_transformed_to_M, auxM, auxM, normal, equations)
+            flux_face_values[idM] = nonconservative_terms isa True ? first(flux) : flux
         end
     end
 

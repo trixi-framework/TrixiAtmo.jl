@@ -140,6 +140,21 @@ Base.@propagate_inbounds function Trixi.flux_differencing_kernel!(du, u, element
                                                                   volume_flux,
                                                                   dg::DGSEM,
                                                                   cache, alpha = true)
+    function symmetric_pair(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
+        flux = volume_flux(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
+        return flux, flux
+    end
+    return covariant_flux_differencing_pairs!(du, u, element, equations, symmetric_pair,
+                                              (1, 2), dg, cache, alpha)
+end
+
+# Each unordered pair supplies contributions to both nodes with their own derivative weights.
+Base.@propagate_inbounds function covariant_flux_differencing_pairs!(du, u, element,
+                                                                     equations,
+                                                                     pair_flux::F,
+                                                                     directions, dg,
+                                                                     cache,
+                                                                     alpha) where {F}
     (; derivative_split) = dg.basis
     (; aux_node_vars) = cache.auxiliary_variables
 
@@ -156,12 +171,15 @@ Base.@propagate_inbounds function Trixi.flux_differencing_kernel!(du, u, element
                                             element)
 
             # Evaluate contravariant component 1 of the variable-coefficient two-point flux
-            flux1 = volume_flux(u_node, u_node_ii, aux_node, aux_node_ii, 1, equations)
+            flux_i, flux_ii = pair_flux(u_node, u_node_ii, aux_node, aux_node_ii,
+                                        directions[1], equations)
 
             # Multiply by entry of split derivative matrix and add to right-hand side
-            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[i, ii], flux1,
+            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[i, ii],
+                                             flux_i,
                                              equations, dg, i, j, element)
-            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[ii, i], flux1,
+            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[ii, i],
+                                             flux_ii,
                                              equations, dg, ii, j, element)
         end
 
@@ -173,12 +191,15 @@ Base.@propagate_inbounds function Trixi.flux_differencing_kernel!(du, u, element
                                             element)
 
             # Evaluate contravariant component 2 of the variable-coefficient two-point flux
-            flux2 = volume_flux(u_node, u_node_jj, aux_node, aux_node_jj, 2, equations)
+            flux_j, flux_jj = pair_flux(u_node, u_node_jj, aux_node, aux_node_jj,
+                                        directions[2], equations)
 
             # Multiply by entry of split derivative matrix and add to right-hand side
-            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[j, jj], flux2,
+            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[j, jj],
+                                             flux_j,
                                              equations, dg, i, j, element)
-            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[jj, j], flux2,
+            Trixi.multiply_add_to_node_vars!(du, alpha * derivative_split[jj, j],
+                                             flux_jj,
                                              equations, dg, i, jj, element)
         end
     end
@@ -196,51 +217,13 @@ Base.@propagate_inbounds function Trixi.flux_differencing_kernel!(du, u, element
                                                                   volume_flux,
                                                                   dg::DGSEM,
                                                                   cache, alpha = true)
-    (; derivative_split) = dg.basis
-    (; aux_node_vars) = cache.auxiliary_variables
-    symmetric_flux, nonconservative_flux = volume_flux
-
-    # Apply the symmetric flux as usual
-    Trixi.flux_differencing_kernel!(du, u, element, MeshT, False(), equations,
-                                    symmetric_flux, dg, cache, alpha)
-
-    for j in eachnode(dg), i in eachnode(dg)
-        u_node = Trixi.get_node_vars(u, equations, dg, i, j, element)
-        aux_node = get_node_aux_vars(aux_node_vars, equations, dg, i, j, element)
-
-        # ξ¹ direction
-        integral_contribution = zero(u_node)
-        for ii in eachnode(dg)
-            u_node_ii = Trixi.get_node_vars(u, equations, dg, ii, j, element)
-            aux_node_ii = get_node_aux_vars(aux_node_vars, equations, dg, ii, j,
-                                            element)
-            flux1 = nonconservative_flux(u_node, u_node_ii, aux_node, aux_node_ii, 1,
-                                         equations)
-            integral_contribution = integral_contribution +
-                                    derivative_split[i, ii] * flux1
-        end
-
-        # ξ² direction
-        for jj in eachnode(dg)
-            u_node_jj = Trixi.get_node_vars(u, equations, dg, i, jj, element)
-            aux_node_jj = get_node_aux_vars(aux_node_vars, equations, dg, i, jj,
-                                            element)
-            flux2 = nonconservative_flux(u_node, u_node_jj, aux_node, aux_node_jj, 2,
-                                         equations)
-            integral_contribution = integral_contribution +
-                                    derivative_split[j, jj] * flux2
-        end
-
-        Trixi.multiply_add_to_node_vars!(du, alpha * 0.5f0, integral_contribution,
-                                         equations, dg, i, j, element)
-    end
-
-    return nothing
+    directions = (SVector(one(eltype(u)), zero(eltype(u))),
+                  SVector(zero(eltype(u)), one(eltype(u))))
+    return covariant_flux_differencing_pairs!(du, u, element, equations, volume_flux,
+                                              directions, dg, cache, alpha)
 end
 
-# Calculate the interface flux directly in the local coordinate system. This function
-# differs from the standard approach in Trixi.jl in that one does not need to pass the
-# normal vector to the pointwise flux calculation.
+# Calculate interface fluxes in the local coordinates of each receiving element
 function Trixi.calc_interface_flux!(backend::Nothing, surface_flux_values,
                                     mesh::P4estMesh{2},
                                     nonconservative_terms,
@@ -248,8 +231,7 @@ function Trixi.calc_interface_flux!(backend::Nothing, surface_flux_values,
                                     surface_integral,
                                     dg::DGSEM{<:LobattoLegendreBasis}, cache)
     (; neighbor_ids, node_indices) = cache.interfaces
-    index_range = eachnode(dg)
-    index_end = last(index_range)
+    index_end = last(eachnode(dg))
 
     # Explicit bounds check, which allows us to assume inbounds access below
     @boundscheck begin
@@ -265,16 +247,6 @@ function Trixi.calc_interface_flux!(backend::Nothing, surface_flux_values,
             primary_element = neighbor_ids[1, interface]
             primary_indices = node_indices[1, interface]
             primary_direction = Trixi.indices2direction(primary_indices)
-
-            # Create the local i,j indexing on the primary element used to pull normal
-            # direction information
-            i_primary_start, i_primary_step = Trixi.index_to_start_step_2d(primary_indices[1],
-                                                                           index_range)
-            j_primary_start, j_primary_step = Trixi.index_to_start_step_2d(primary_indices[2],
-                                                                           index_range)
-
-            i_primary = i_primary_start
-            j_primary = j_primary_start
 
             # Get element and side index information on the secondary element
             secondary_element = neighbor_ids[2, interface]
@@ -300,9 +272,6 @@ function Trixi.calc_interface_flux!(backend::Nothing, surface_flux_values,
                                            node_secondary, secondary_direction,
                                            secondary_element)
 
-                # Increment primary element indices to pull the normal direction
-                i_primary += i_primary_step
-                j_primary += j_primary_step
                 # Increment the surface node index along the secondary element
                 node_secondary += node_secondary_step
             end
@@ -312,10 +281,10 @@ function Trixi.calc_interface_flux!(backend::Nothing, surface_flux_values,
     return nothing
 end
 
-# Pointwise interface flux in local coordinates for problems without nonconservative terms
+# Pointwise interface flux in each receiving element's local coordinates
 Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values,
                                                              mesh::P4estMesh{2},
-                                                             nonconservative_terms::False,
+                                                             nonconservative_terms,
                                                              equations::AbstractCovariantEquations{2},
                                                              surface_integral,
                                                              dg::DGSEM{<:LobattoLegendreBasis},
@@ -329,7 +298,7 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
                                                              secondary_element_index)
     (; u) = cache.interfaces
     (; aux_surface_node_vars) = cache.auxiliary_variables
-    (; surface_flux) = surface_integral
+    surface_flux = surface_integral.surface_flux
 
     # Get surface values for solution and auxiliary variables
     u_ll, u_rr = Trixi.get_surface_node_vars(u, equations, dg, primary_node_index,
@@ -343,29 +312,20 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
     u_rr_global = contravariant2global(u_rr, aux_vars_rr, equations)
     u_rr_transformed_to_ll = global2contravariant(u_rr_global, aux_vars_ll,
                                                   equations)
-    if isodd(primary_direction_index)
-        flux_primary = -surface_flux(u_rr_transformed_to_ll, u_ll,
-                                     aux_vars_ll, aux_vars_ll,
-                                     (primary_direction_index + 1) >> 1, equations)
-    else
-        flux_primary = surface_flux(u_ll, u_rr_transformed_to_ll,
-                                    aux_vars_ll, aux_vars_ll,
-                                    (primary_direction_index + 1) >> 1, equations)
-    end
+    flux_primary = covariant_dgsem_interface_flux(u_ll, u_rr_transformed_to_ll,
+                                                  aux_vars_ll, primary_direction_index,
+                                                  equations, surface_flux,
+                                                  nonconservative_terms)
 
     # Compute flux in the secondary element's coordinate system
     u_ll_global = contravariant2global(u_ll, aux_vars_ll, equations)
     u_ll_transformed_to_rr = global2contravariant(u_ll_global, aux_vars_rr,
                                                   equations)
-    if isodd(secondary_direction_index)
-        flux_secondary = -surface_flux(u_ll_transformed_to_rr, u_rr,
-                                       aux_vars_rr, aux_vars_rr,
-                                       (secondary_direction_index + 1) >> 1, equations)
-    else
-        flux_secondary = surface_flux(u_rr, u_ll_transformed_to_rr,
-                                      aux_vars_rr, aux_vars_rr,
-                                      (secondary_direction_index + 1) >> 1, equations)
-    end
+    flux_secondary = covariant_dgsem_interface_flux(u_rr, u_ll_transformed_to_rr,
+                                                    aux_vars_rr,
+                                                    secondary_direction_index,
+                                                    equations, surface_flux,
+                                                    nonconservative_terms)
 
     # Update the surface flux values on both sides of the interface
     for v in eachvariable(equations)
@@ -376,77 +336,25 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
     end
 end
 
-# Pointwise interface flux in local coordinates for problems with nonconservative terms
-Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values,
-                                                             mesh::P4estMesh{2},
-                                                             nonconservative_terms::True,
-                                                             equations::AbstractCovariantEquations{2},
-                                                             surface_integral,
-                                                             dg::DGSEM{<:LobattoLegendreBasis},
-                                                             cache,
-                                                             interface_index,
-                                                             primary_node_index,
-                                                             primary_direction_index,
-                                                             primary_element_index,
-                                                             secondary_node_index,
-                                                             secondary_direction_index,
-                                                             secondary_element_index)
-    (; u) = cache.interfaces
-    (; aux_surface_node_vars) = cache.auxiliary_variables
-    surface_flux, nonconservative_flux = surface_integral.surface_flux
+# The combined flux takes the outward reference normal in the receiving element's basis.
+@inline function covariant_dgsem_interface_flux(u_own, u_other, aux, direction,
+                                                equations,
+                                                surface_flux, ::True)
+    outward = isodd(direction) ? -one(eltype(u_own)) : one(eltype(u_own))
+    normal = direction <= 2 ? SVector(outward, zero(outward)) :
+             SVector(zero(outward), outward)
+    flux_own, _ = surface_flux(u_own, u_other, aux, aux, normal, equations)
+    return flux_own
+end
 
-    # Get surface values for solution and auxiliary variables
-    u_ll, u_rr = Trixi.get_surface_node_vars(u, equations, dg, primary_node_index,
-                                             interface_index)
-    aux_vars_ll, aux_vars_rr = get_surface_node_aux_vars(aux_surface_node_vars,
-                                                         equations,
-                                                         dg, primary_node_index,
-                                                         interface_index)
-
-    # Compute flux in the primary element's coordinate system
-    u_rr_global = contravariant2global(u_rr, aux_vars_rr, equations)
-    u_rr_transformed_to_ll = global2contravariant(u_rr_global, aux_vars_ll,
-                                                  equations)
-    primary_orientation = (primary_direction_index + 1) >> 1
-    if isodd(primary_direction_index)
-        flux_primary = -(surface_flux(u_rr_transformed_to_ll, u_ll, aux_vars_ll,
-                                      aux_vars_ll, primary_orientation, equations) +
-                         0.5f0 * nonconservative_flux(u_rr_transformed_to_ll, u_ll,
-                                              aux_vars_ll, aux_vars_ll,
-                                              primary_orientation, equations))
+@inline function covariant_dgsem_interface_flux(u_own, u_other, aux, direction,
+                                                equations,
+                                                surface_flux, ::False)
+    orientation = (direction + 1) >> 1
+    if isodd(direction)
+        return -surface_flux(u_other, u_own, aux, aux, orientation, equations)
     else
-        flux_primary = surface_flux(u_ll, u_rr_transformed_to_ll, aux_vars_ll,
-                                    aux_vars_ll, primary_orientation, equations) +
-                       0.5f0 * nonconservative_flux(u_ll, u_rr_transformed_to_ll,
-                                            aux_vars_ll, aux_vars_ll,
-                                            primary_orientation, equations)
-    end
-
-    # Compute flux in the secondary element's coordinate system
-    u_ll_global = contravariant2global(u_ll, aux_vars_ll, equations)
-    u_ll_transformed_to_rr = global2contravariant(u_ll_global, aux_vars_rr,
-                                                  equations)
-    secondary_orientation = (secondary_direction_index + 1) >> 1
-    if isodd(secondary_direction_index)
-        flux_secondary = -(surface_flux(u_ll_transformed_to_rr, u_rr, aux_vars_rr,
-                                        aux_vars_rr, secondary_orientation, equations) +
-                           0.5f0 * nonconservative_flux(u_ll_transformed_to_rr, u_rr,
-                                                aux_vars_rr, aux_vars_rr,
-                                                secondary_orientation, equations))
-    else
-        flux_secondary = surface_flux(u_rr, u_ll_transformed_to_rr, aux_vars_rr,
-                                      aux_vars_rr, secondary_orientation, equations) +
-                         0.5f0 * nonconservative_flux(u_rr, u_ll_transformed_to_rr,
-                                              aux_vars_rr, aux_vars_rr,
-                                              secondary_orientation, equations)
-    end
-
-    # Update the surface flux values on both sides of the interface
-    for v in eachvariable(equations)
-        surface_flux_values[v, primary_node_index, primary_direction_index,
-        primary_element_index] = flux_primary[v]
-        surface_flux_values[v, secondary_node_index, secondary_direction_index,
-        secondary_element_index] = flux_secondary[v]
+        return surface_flux(u_own, u_other, aux, aux, orientation, equations)
     end
 end
 

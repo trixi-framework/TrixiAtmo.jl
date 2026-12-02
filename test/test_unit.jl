@@ -436,14 +436,17 @@ end
     end
 end
 
-@testitem "Unit: Consistency check for split covariant shallow water fluxes: SWE" setup=[Setup] tags=[:unit_fluxes] begin
-    # Set up equations and dummy conservative variables state
-    equations = SplitCovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
-                                                      EARTH_ROTATION_RATE)
+@testitem "Unit: Consistency check for covariant shallow water fluxes: SWE" setup=[Setup] tags=[:unit_fluxes] begin
+    equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
+                                                 EARTH_ROTATION_RATE,
+                                                 formulation = SkewSymmetricForm())
     u = SVector(1.1, -0.5, 2.34)
-    aux_vars = SVector{26}(ones(26))
+    aux_vars = zeros(26)
+    TrixiAtmo.calc_aux_node!(aux_vars,
+                             hcat(SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0)),
+                             SVector(0.0, 0.0, 0.0), equations, nothing)
     orientation = 1
-    @test flux_ec(u, u, aux_vars, aux_vars, orientation, equations) ≈
+    @test flux_ec(u, u, aux_vars, aux_vars, orientation, equations)[1] ≈
           flux(u, aux_vars, orientation, equations)
 end
 

@@ -46,31 +46,6 @@ function Trixi.create_cache_hyperbolic(mesh::DGMultiMesh,
             du_local_threaded,)
 end
 
-# Both nodal fluxes use the same direction. The traversal applies the skew sign.
-@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
-                                            ::False, ::False, volume_flux, equations)
-    forward_flux = volume_flux(u_i, u_j, aux_i, aux_j, direction, equations)
-    return forward_flux, forward_flux
-end
-
-@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
-                                            ::True, ::False, volume_flux, equations)
-    flux_conservative, flux_nonconservative = volume_flux
-    conservative = flux_conservative(u_i, u_j, aux_i, aux_j, direction, equations)
-    nonconservative_ij = flux_nonconservative(u_i, u_j, aux_i, aux_j, direction,
-                                              equations)
-    nonconservative_ji = flux_nonconservative(u_j, u_i, aux_j, aux_i, direction,
-                                              equations)
-
-    return (conservative + 0.5f0 * nonconservative_ij,
-            conservative + 0.5f0 * nonconservative_ji)
-end
-
-@inline function flux_covariant_volume_pair(u_i, u_j, aux_i, aux_j, direction,
-                                            ::True, ::True, volume_flux, equations)
-    return volume_flux(u_i, u_j, aux_i, aux_j, direction, equations)
-end
-
 @inline function Trixi.local_flux_differencing!(du_local, u_local, aux_local,
                                                 element_index,
                                                 nonconservative_terms::True,
@@ -81,17 +56,13 @@ end
                                                 dg, cache) where {NDIMS}
     Qrst_skew = cache.Qrst_skew
     nodes = axes(first(Qrst_skew), 1)
-    combined = Trixi.combine_conservative_and_nonconservative_fluxes(volume_flux,
-                                                                     equations)
     @inbounds for i in nodes
         u_i, aux_i = u_local[i], aux_local[i]
         for j in (i + 1):last(nodes)
             # The dense cache stores half the skew difference.
             direction = SVector(ntuple(d -> 2 * Qrst_skew[d][i, j], Val(NDIMS)))
-            flux_i, flux_j = flux_covariant_volume_pair(u_i, u_local[j], aux_i,
-                                                        aux_local[j], direction,
-                                                        nonconservative_terms, combined,
-                                                        volume_flux, equations)
+            flux_i, flux_j = volume_flux(u_i, u_local[j], aux_i, aux_local[j],
+                                         direction, equations)
             du_local[i] += flux_i
             du_local[j] -= flux_j
         end
