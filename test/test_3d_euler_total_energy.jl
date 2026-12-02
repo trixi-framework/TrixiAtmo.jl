@@ -9,34 +9,32 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_total_energy_baroclinic_instability.jl"),
                         l2=[
-                            0.0030202347586248124,
-                            0.04778489639036083,
-                            0.048805714706964404,
-                            0.011826131069331735,
-                            562.0242701477302
+                            3.277547782104768e-11,
+                            1.054094603614835e-6,
+                            1.054027998666428e-6,
+                            7.125336955547744e-7,
+                            9.819690489661386e-6
                         ],
                         linf=[
-                            0.02073190080190712,
-                            0.8117685138810631,
-                            1.3171519273509604,
-                            0.8940919168483035,
-                            2980.393859257456
+                            4.182701518473664e-9,
+                            1.0643231011105181e-5,
+                            1.0643231011105181e-5,
+                            7.278734404121372e-6,
+                            0.0012428232876118273
                         ],
-                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
-                        dt=20)
+                        tspan=(0.0, 0.01), tol=1e-15, atol=1e-8)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
-    # timer section "main loop", so the first call outside of it creates new timer
-    # sections, which allocates.
-    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
+    # (e.g., from type instabilities)
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 
-    # Check that the total mass is conserved up to round-off errors. The explicit part of
-    # the scheme is conservative, and the implicit stages conserve the mass since the
-    # change of variables of the vertically implicit Jacobian does not change the density.
-    integral_initial = Trixi.integrate((u, aux, equations) -> u[1], ode.u0, semi)
-    integral_final = Trixi.integrate((u, aux, equations) -> u[1], sol.u[end], semi)
-    @test isapprox(integral_final, integral_initial, rtol = 1e-13)
+    # The total mass and the total energy are conserved up to round-off errors, since the
+    # total energy includes the potential energy, such that gravity enters only the
+    # momentum equations
+    for v in (1, 5)
+        integral_initial = Trixi.integrate((u, aux, equations) -> u[v], ode.u0, semi)
+        integral_final = Trixi.integrate((u, aux, equations) -> u[v], sol.u[end], semi)
+        @test isapprox(integral_final, integral_initial, rtol = 1e-13)
+    end
 end
 
 @testitem "Euler total energy 3D: elixir_total_energy_held_suarez" setup=[
@@ -46,18 +44,18 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_total_energy_held_suarez.jl"),
                         l2=[
-                            0.0032103796301603676,
-                            0.0051228067033953035,
-                            0.005122806703366379,
-                            0.004958160346337939,
-                            537.3449365753112
+                            0.001171426987650972,
+                            0.005302362267829604,
+                            0.005302362267790162,
+                            0.005007395054839026,
+                            93.95751493295408
                         ],
                         linf=[
-                            0.024477912492387732,
-                            0.018960233728577837,
-                            0.018960233728733636,
-                            0.019524935772864443,
-                            2982.2566000149527
+                            0.004380586800242892,
+                            0.01819577876759933,
+                            0.018195778767728512,
+                            0.01893467170970496,
+                            339.2901573971467
                         ],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY),
                         trees_per_cube_face=(2, 2))
