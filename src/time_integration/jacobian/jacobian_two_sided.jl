@@ -55,8 +55,9 @@ the height (e.g., `phi = g a (norm(x) - a) / norm(x)` with the radius `a` of the
 The Jacobian is the one of the potential temperature formulation, with the unknowns of the
 columns described below. For the other equations, it is transformed with the linearization
 of the change of variables between their variables and these unknowns at the state from
-which it is assembled, which is exact at the continuous level since all formulations
-describe the same flow. For the [`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref),
+which it is assembled. For the [`CompressibleEulerVectorInvariantEquations3D`](@ref), the
+horizontal velocity instead of the horizontal momentum is treated explicitly, i.e., with
+`J = 0`. For the [`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref),
 the unknowns are the total density, the vertical momentum, and the virtual potential
 temperature density `rho_theta_v`, on which the pressure depends as on `rho_theta` for dry
 air, and the moisture variables are treated explicitly, i.e., with `J = 0`.

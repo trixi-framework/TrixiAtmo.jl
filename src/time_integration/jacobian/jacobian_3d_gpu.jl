@@ -10,11 +10,14 @@
 # the component of the momentum in the unit contravariant direction `vertical_direction` of
 # the vertical reference coordinate (see `compute_vertical_direction_and_norm`). Equations
 # support the vertical Jacobian by implementing `cons2hevi`, `cons2hevi_b`, `hevi2cons`,
-# and `hevi_pressure_derivative`. The Jacobian is the one of the potential temperature
-# form; for other equations, the right-hand side and the solution of the linear system are
-# transformed with the linearization `T = d(cons) / d(rho, rho_w, rho_theta, ...)` of the
-# change of variables at the state `u` from which the Jacobian is assembled, i.e., the
-# linear system `(I / gamma_dt - T J T^{-1}) x = b` is solved.
+# and `hevi_pressure_derivative`. The Jacobian `J` is the one of the potential temperature
+# form, with `J = 0` for the horizontal momentum and the remaining variables. For other
+# equations, the right-hand side and the solution of the linear system are transformed with
+# the linearization `T = d(cons) / d(rho, rho_v, rho_theta, ...)` of the change of
+# variables at the state `u` from which the Jacobian is assembled, i.e., the linear system
+# `(I / gamma_dt - T J T^{-1}) x = b` is solved. For the
+# `CompressibleEulerVectorInvariantEquations3D`, only `(rho, rho_w, rho_theta)` is
+# transformed, i.e., `J = 0` for the horizontal velocity instead of the horizontal momentum.
 
 @inline function get_column_node_vars(u_vertical, column, node, layer)
     return SVector(u_vertical[column, 1, node, layer],
