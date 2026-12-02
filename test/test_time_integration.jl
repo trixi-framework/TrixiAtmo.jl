@@ -69,6 +69,31 @@ end
     end
 end
 
+@testitem "Time integration: last time step in Float32" setup=[
+    Setup,
+    TimeIntegration
+] tags=[:time_integration] begin
+    # At `t = 1e5` in `Float32`, a relative tolerance with respect to the time (as of
+    # `isapprox`) is about 35, which would stretch the first time step of `dt = 0.5` to the
+    # whole time span of 2 and violate the stability limit of the explicit (parts of the)
+    # methods. The last time step must only be stretched by a small fraction of `dt`.
+    t_start = 1.0e5
+    trixi_include(@__MODULE__,
+                  joinpath(EXAMPLES_DIR, "global_circulation",
+                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                  tspan = (t_start, t_start + 2.0), trees_per_cube_face = (2, 2),
+                  real_type = Float32, sol = nothing)
+    @test eltype(ode.u0) == Float32
+
+    for alg in (SSPRW32(), ARS343())
+        integrator = Trixi.init(ode, alg; dt = 0.5)
+        Trixi.solve!(integrator)
+        @test integrator.iter == 4
+        @test integrator.t == last(ode.tspan)
+        @test all(isfinite, integrator.u)
+    end
+end
+
 @testitem "Time integration: SSPRW32 resize!" setup=[Setup, TimeIntegration] tags=[:time_integration] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",

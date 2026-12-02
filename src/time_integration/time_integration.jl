@@ -117,9 +117,17 @@ end
 end
 
 @inline function limit_dt!(integrator::AbstractTimeIntegrator, t_end)
-    # if the next iteration would push the simulation beyond the end time, set dt accordingly
-    if integrator.t + integrator.dt > t_end ||
-       isapprox(integrator.t + integrator.dt, t_end)
+    # If the next iteration would push the simulation beyond the end time or end only
+    # slightly before it, set dt accordingly. The tolerance is relative to the time step
+    # and not to the time, since the latter stretches the last time step by many time steps
+    # in low precision, e.g., by about 300 s at `t = 864000` s in `Float32`, which violates
+    # the stability limit of explicit (parts of) time integration methods. A few units in
+    # the last place of the end time avoid an additional tiny time step due to round-off
+    # errors of the time.
+    t_next = integrator.t + integrator.dt
+    RealT = typeof(t_next)
+    tolerance = max(sqrt(eps(RealT)) * abs(integrator.dt), 4 * eps(abs(t_end)))
+    if t_next > t_end || t_end - t_next <= tolerance
         integrator.dt = t_end - integrator.t
         terminate!(integrator)
     end
