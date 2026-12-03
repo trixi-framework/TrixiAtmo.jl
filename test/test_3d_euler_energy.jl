@@ -21,8 +21,11 @@ end
                             0.04570236938186356,
                             0.022711920085996914,
                             0.9490993925137445
-                        ], tspan=(0.0, 0.01), tol=1e-15, atol=1e-8)
+                        ], tspan=(0.0, 0.01), atol=1e-8)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
