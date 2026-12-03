@@ -25,7 +25,8 @@ Base.@propagate_inbounds function get_column_node_vars(u_vertical, column, node,
                    u_vertical[column, 3, node, layer])
 end
 
-Base.@propagate_inbounds function set_column_node_vars!(u_vertical, u_node, column, node,
+Base.@propagate_inbounds function set_column_node_vars!(u_vertical, u_node, column,
+                                                        node,
                                                         layer)
     u_vertical[column, 1, node, layer] = u_node[1]
     u_vertical[column, 2, node, layer] = u_node[2]
@@ -33,16 +34,10 @@ Base.@propagate_inbounds function set_column_node_vars!(u_vertical, u_node, colu
     return nothing
 end
 
-# Equations supported by the vertical Jacobian
-const EquationsJacobianVertical = Union{CompressibleEulerPotentialTemperatureEquations3D,
-                                        CompressibleEulerMoistPotentialTemperatureEquations3D,
-                                        CompressibleEulerEnergyEquations3D,
-                                        CompressibleEulerVectorInvariantEquations3D}
-
 # Potential temperature and derivative of the pressure `p = K rho_theta^gamma` with respect
 # to `rho_theta` of the unknowns `u_vertical_node` of the vertical Jacobian
 @inline function hevi_pressure_derivative(u_vertical_node,
-                                          equations::EquationsJacobianVertical)
+                                          equations::AbstractCompressibleEulerEquations{3})
     rho, _, rho_theta = u_vertical_node
     theta = rho_theta / rho
     dp_drho_theta = (equations.gamma * equations.K) * rho_theta^(equations.gamma - 1)
@@ -54,12 +49,11 @@ end
 # momentum, i.e., with the first variables `(rho, rho_v1, rho_v2, rho_v3, rho_theta)`, or
 # `rho_theta_v` for the `CompressibleEulerMoistPotentialTemperatureEquations3D`, on which
 # the pressure depends as on `rho_theta` for dry air. The change of variables is linear.
-const PotentialTemperatureEquations3D = Union{CompressibleEulerPotentialTemperatureEquations3D,
-                                              CompressibleEulerMoistPotentialTemperatureEquations3D}
 
 # Unknowns of the vertical Jacobian of the state `u`
 @inline function cons2hevi(u, vertical_direction,
-                           equations::PotentialTemperatureEquations3D)
+                           equations::Union{CompressibleEulerPotentialTemperatureEquations3D,
+                                            CompressibleEulerMoistPotentialTemperatureEquations3D})
     rho_v = SVector(u[2], u[3], u[4])
     return SVector(u[1], dot(vertical_direction, rho_v), u[5])
 end
@@ -67,7 +61,8 @@ end
 # Right-hand side of the linear system of the vertical Jacobian for the right-hand side `b`
 # of the linear system of the conservative variables, linearized at the state `u`
 @inline function cons2hevi_b(b, u, vertical_direction,
-                             equations::PotentialTemperatureEquations3D)
+                             equations::Union{CompressibleEulerPotentialTemperatureEquations3D,
+                                              CompressibleEulerMoistPotentialTemperatureEquations3D})
     return cons2hevi(b, vertical_direction, equations)
 end
 
@@ -77,7 +72,8 @@ end
 # momentum and the moisture variables, are solved with `J = 0`, i.e., their right-hand side
 # `b` is multiplied by `gamma_dt`.
 @inline function hevi2cons(x_vertical, b, u, vertical_direction, gamma_dt,
-                           equations::PotentialTemperatureEquations3D)
+                           equations::Union{CompressibleEulerPotentialTemperatureEquations3D,
+                                            CompressibleEulerMoistPotentialTemperatureEquations3D})
     rho, rho_w, rho_theta = x_vertical
     rho_v = SVector(b[2], b[3], b[4])
     rho_v = gamma_dt * rho_v +

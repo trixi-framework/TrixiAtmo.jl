@@ -291,7 +291,10 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa EquationsJacobianVertical)
+    if !(equations isa Union{CompressibleEulerPotentialTemperatureEquations3D,
+               CompressibleEulerMoistPotentialTemperatureEquations3D,
+               CompressibleEulerEnergyEquations3D,
+               CompressibleEulerVectorInvariantEquations3D})
         throw(ArgumentError("`JacobianVerticalTwoSided` requires the " *
                             "`CompressibleEulerPotentialTemperatureEquations3D`, the " *
                             "`CompressibleEulerMoistPotentialTemperatureEquations3D`, " *
