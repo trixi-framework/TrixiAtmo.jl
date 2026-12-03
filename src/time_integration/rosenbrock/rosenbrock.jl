@@ -175,7 +175,7 @@ function rosenbrock_stage!(integrator::RosenbrockIntegrator, stage, gamma_dt)
 
     @trixi_timeit_ext backend timer() "solve Jacobian" solve_jacobian!(res,
                                                                        integrator.jacobian,
-                                                                       p, gamma_dt)
+                                                                       u, p, gamma_dt)
 
     if stage == N
         @trixi_timeit_ext backend timer() "final stage" rosenbrock_final_stage!(backend,

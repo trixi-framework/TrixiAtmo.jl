@@ -193,7 +193,8 @@ function linear_imex_stage!(integrator::LinearIMEXIntegrator, stage, gamma_dt)
 
         @trixi_timeit_ext backend timer() "solve Jacobian" solve_jacobian!(res,
                                                                            integrator.jacobian,
-                                                                           p, gamma_dt)
+                                                                           u, p,
+                                                                           gamma_dt)
 
         @trixi_timeit_ext backend timer() "stage value" linear_imex_stage_value!(backend,
                                                                                  res,

@@ -14,7 +14,7 @@
 # form, with `J = 0` for the horizontal momentum and the remaining variables. For other
 # equations, the right-hand side and the solution of the linear system are transformed with
 # the linearization `T = d(cons) / d(rho, rho_v, rho_theta, ...)` of the change of
-# variables at the state `u` from which the Jacobian is assembled, i.e., the linear system
+# variables at the solution `u` at the beginning of the time step, i.e., the linear system
 # `(I / gamma_dt - T J T^{-1}) x = b` is solved. For the
 # `CompressibleEulerVectorInvariantEquations3D`, only `(rho, rho_w, rho_theta)` is
 # transformed, i.e., `J = 0` for the horizontal velocity instead of the horizontal momentum.
