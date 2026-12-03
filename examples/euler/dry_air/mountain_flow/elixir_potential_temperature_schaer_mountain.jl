@@ -7,18 +7,18 @@
 using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
-real_type = nothing # e.g., `Float32` to run on GPUs, see `trixi_adapt` below
-
 ###############################################################################
 # semidiscretization of the compressible Euler equations
 equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004,
                                                              c_v = 717,
                                                              gravity = EARTH_GRAVITATIONAL_ACCELERATION)
 
-setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01,
-                          z_damping_start = 13000, z_damping_end = 21000,
-                          x_damping_start = 20000, x_damping_end = 25000,
-                          damping_rate = 0.03)
+# The setup is not converted by `trixi_adapt`, so it is created with the real type `RealT`
+setup = MountainWaveSetup(theta_0 = RealT(280), u0 = RealT(10),
+                          brunt_vaisala_frequency = RealT(0.01),
+                          z_damping_start = RealT(13000), z_damping_end = RealT(21000),
+                          x_damping_start = RealT(20000), x_damping_end = RealT(25000),
+                          damping_rate = RealT(0.03))
 aux_field = aux_field_gravity
 
 # `trixi_adapt` converts the setup used as initial condition and source terms, but not the
@@ -59,7 +59,7 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
 # contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, e.g.,
 # `surface_flux = flux_lmars_combined` and
 # `volume_flux = flux_etec_artiano_etal`.
-semi = trixi_adapt(semi; real_type, storage_type = nothing)
+semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing)
 
 ###############################################################################
 # ODE solvers, callbacks etc.

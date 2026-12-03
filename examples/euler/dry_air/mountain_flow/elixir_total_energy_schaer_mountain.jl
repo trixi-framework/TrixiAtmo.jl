@@ -7,8 +7,6 @@
 using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
-real_type = nothing # e.g., `Float32` to run on GPUs, see `trixi_adapt` below
-
 ###############################################################################
 # semidiscretization of the compressible Euler equations
 equations = CompressibleEulerTotalEnergyEquations2D(c_p = 1004,
@@ -59,7 +57,7 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
 # contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, e.g.,
 # `surface_flux = flux_lmars_combined` and
 # `volume_flux = flux_kennedy_gruber_souza_etal`.
-semi = trixi_adapt(semi; real_type, storage_type = nothing)
+semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing)
 
 ###############################################################################
 # ODE solvers, callbacks etc.
