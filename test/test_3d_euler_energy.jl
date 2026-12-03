@@ -9,18 +9,18 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_energy_baroclinic_instability.jl"),
                         l2=[
-                            6.540827547514395e-7,
-                            0.0001972937313811121,
-                            0.00042458497371703434,
-                            0.00018720446122477726,
-                            0.06698234918918748
+                            4.719693291743409e-8,
+                            1.1804129859963717e-5,
+                            2.3893620729210802e-5,
+                            1.082676021321086e-5,
+                            0.010186605139015205
                         ],
                         linf=[
-                            4.42523425103758e-6,
-                            0.024276205576123866,
-                            0.04570236938186356,
-                            0.022711920085996914,
-                            0.9490993925137445
+                            5.220643066738972e-7,
+                            0.00187781194152675,
+                            0.003385376335397525,
+                            0.0019464349206512075,
+                            0.1308435811952222
                         ], tspan=(0.0, 0.01), atol=1e-8)
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the

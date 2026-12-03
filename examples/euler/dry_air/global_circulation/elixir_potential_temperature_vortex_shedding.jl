@@ -23,8 +23,12 @@ boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
 polydeg = 4
-surface_flux = (FluxLMARS(340), flux_zero)
-volume_flux = (flux_tec, flux_nonconservative_souza_etal)
+# The surface flux is equivalent to `(FluxLMARS(340), flux_zero)`, but returns both
+# contributions from a single kernel. The volume flux is equivalent to
+# `(flux_kennedy_gruber, flux_nonconservative_souza_etal)`, but `FluxTurbo` selects a
+# SIMD-vectorized implementation of the flux differencing volume integral.
+surface_flux = flux_lmars_combined
+volume_flux = FluxTurbo(flux_kennedy_gruber, flux_nonconservative_souza_etal)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
@@ -82,8 +86,9 @@ callbacks = CallbackSet(summary_callback,
 
 ###############################################################################
 # Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
-# is restricted by the horizontal dynamics only
+# is restricted by the horizontal dynamics only. Due to the reduced radius, the horizontal
+# grid spacing is 20 times smaller than for the same mesh on the Earth.
 jacobian = JacobianVerticalTwoSided(c = 340)
 
-dt = 85 # seconds
+dt = 4 # seconds
 sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)
