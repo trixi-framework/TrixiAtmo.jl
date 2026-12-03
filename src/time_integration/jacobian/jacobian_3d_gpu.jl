@@ -19,13 +19,14 @@
 # `CompressibleEulerVectorInvariantEquations3D`, only `(rho, rho_w, rho_theta)` is
 # transformed, i.e., `J = 0` for the horizontal velocity instead of the horizontal momentum.
 
-@inline function get_column_node_vars(u_vertical, column, node, layer)
+Base.@propagate_inbounds function get_column_node_vars(u_vertical, column, node, layer)
     return SVector(u_vertical[column, 1, node, layer],
                    u_vertical[column, 2, node, layer],
                    u_vertical[column, 3, node, layer])
 end
 
-@inline function set_column_node_vars!(u_vertical, u_node, column, node, layer)
+Base.@propagate_inbounds function set_column_node_vars!(u_vertical, u_node, column, node,
+                                                        layer)
     u_vertical[column, 1, node, layer] = u_node[1]
     u_vertical[column, 2, node, layer] = u_node[2]
     u_vertical[column, 3, node, layer] = u_node[3]
