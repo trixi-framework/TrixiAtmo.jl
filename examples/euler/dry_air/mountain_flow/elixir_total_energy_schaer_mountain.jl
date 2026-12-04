@@ -19,10 +19,7 @@ setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01
                           damping_rate = 0.03)
 aux_field = aux_field_gravity
 
-# `trixi_adapt` converts the setup used as initial condition and source terms, but not the
-# one of the Dirichlet boundary conditions
-boundary = BoundaryConditionDirichlet(isnothing(real_type) ? setup :
-                                      similar(setup, real_type))
+boundary = BoundaryConditionDirichlet(setup)
 boundary_conditions = (; x_neg = boundary,
                        x_pos = boundary,
                        y_neg = boundary_condition_slip_wall,

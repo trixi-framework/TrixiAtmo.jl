@@ -166,7 +166,8 @@ end
 
 # Convert the setup to another real type, e.g., `Float32` on GPUs. Together with the
 # specialization of `Adapt.adapt_structure` below, `trixi_adapt` converts the setup when it
-# is used as initial condition or source terms of a semidiscretization.
+# is used as initial condition, source terms, or boundary value function of a
+# `BoundaryConditionDirichlet` of a semidiscretization.
 function Base.similar(setup::MountainWaveSetup, ::Type{NewRealT}) where {NewRealT}
     @unpack theta_0, u0, brunt_vaisala_frequency = setup
     @unpack z_damping_start, z_damping_end = setup

@@ -264,7 +264,8 @@ end
     @test setup_float32.brunt_vaisala_frequency === 0.01f0
     @test similar(setup_float32, Float64) isa MountainWaveSetup{Float64}
 
-    # The setup is converted as initial condition and source terms of a semidiscretization
+    # The setup is converted as initial condition, source terms, and boundary value function
+    # of a Dirichlet boundary condition of a semidiscretization
     equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004, c_v = 717,
                                                                  gravity = EARTH_GRAVITATIONAL_ACCELERATION)
     mesh = P4estMesh((4, 2), polydeg = 1, coordinates_min = (-25000.0, 0.0),
@@ -272,8 +273,8 @@ end
     solver = DGSEM(polydeg = 2, surface_flux = (FluxLMARS(340), flux_zero),
                    volume_integral = VolumeIntegralFluxDifferencing((flux_etec,
                                                                      flux_nonconservative_artiano_etal)))
-    boundary_conditions = (; x_neg = boundary_condition_slip_wall,
-                           x_pos = boundary_condition_slip_wall,
+    boundary_conditions = (; x_neg = BoundaryConditionDirichlet(setup),
+                           x_pos = BoundaryConditionDirichlet(setup),
                            y_neg = boundary_condition_slip_wall,
                            y_pos = boundary_condition_slip_wall)
     semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
@@ -283,6 +284,8 @@ end
     semi_float32 = trixi_adapt(semi; real_type = Float32)
     @test semi_float32.initial_condition isa MountainWaveSetup{Float32}
     @test semi_float32.source_terms isa MountainWaveSetup{Float32}
+    @test semi_float32.boundary_conditions.boundary_conditions.x_neg.boundary_value_function isa
+          MountainWaveSetup{Float32}
     @test semi_float32.equations isa
           CompressibleEulerPotentialTemperatureEquations2D{Float32}
 end
