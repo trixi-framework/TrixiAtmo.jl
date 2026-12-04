@@ -21,7 +21,10 @@
     JacobianVerticalTwoSided(; c = 340)
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
-gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) on a
+gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerEnergyEquations3D`](@ref), and the
+[`CompressibleEulerVectorInvariantEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
@@ -48,6 +51,16 @@ the equations in the radial direction, projected onto the vertical direction, al
 geopotential of the semidiscretization yields a gravitational acceleration that varies with
 the height (e.g., `phi = g a (norm(x) - a) / norm(x)` with the radius `a` of the Earth in
 [`aux_field_gravity_earth`](@ref)).
+
+The Jacobian is the one of the potential temperature formulation, with the unknowns of the
+columns described below. For the other equations, it is transformed with the linearization
+of the change of variables between their variables and these unknowns at the solution at
+the beginning of the time step. For the
+[`CompressibleEulerVectorInvariantEquations3D`](@ref), the horizontal velocity instead of
+the horizontal momentum is treated explicitly, i.e., with `J = 0`. For the [`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref),
+the unknowns are the total density, the vertical momentum, and the virtual potential
+temperature density `rho_theta_v`, on which the pressure depends as on `rho_theta` for dry
+air, and the moisture variables are treated explicitly, i.e., with `J = 0`.
 
 ### Permutation
 The unknowns of a column are the density `rho`, the vertical momentum `rho_w`, i.e., the
@@ -272,9 +285,15 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquations3D)
+    if !(equations isa Union{CompressibleEulerPotentialTemperatureEquations3D,
+               CompressibleEulerMoistPotentialTemperatureEquations3D,
+               CompressibleEulerEnergyEquations3D,
+               CompressibleEulerVectorInvariantEquations3D})
         throw(ArgumentError("`JacobianVerticalTwoSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquations3D`"))
+                            "`CompressibleEulerPotentialTemperatureEquations3D`, the " *
+                            "`CompressibleEulerMoistPotentialTemperatureEquations3D`, " *
+                            "the `CompressibleEulerEnergyEquations3D`, or the " *
+                            "`CompressibleEulerVectorInvariantEquations3D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
@@ -361,13 +380,15 @@ function update_jacobian!(jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
 end
 
 # Solve `(I / gamma_dt - J) x = b_ode` in place, see `jacobian.jl`
-function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, semi, gamma_dt)
+function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
+                         gamma_dt)
     (; backend, u_vertical) = jacobian
     b = wrap_array(b_ode, semi)
+    u = wrap_array(u_ode, semi)
 
     @trixi_timeit_ext backend timer() "copy right-hand side" b2columns!(backend,
                                                                         u_vertical,
-                                                                        b,
+                                                                        b, u,
                                                                         jacobian,
                                                                         semi)
 
@@ -387,7 +408,7 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, semi, g
 
     @trixi_timeit_ext backend timer() "copy solution" columns2solution!(backend,
                                                                         b,
-                                                                        u_vertical,
+                                                                        u_vertical, u,
                                                                         jacobian,
                                                                         semi,
                                                                         gamma_dt)

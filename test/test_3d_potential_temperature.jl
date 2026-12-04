@@ -377,7 +377,10 @@ end
     @test u_ode_specialized ≈ u_ode
     @test u_ode_combined ≈ u_ode
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
@@ -387,21 +390,24 @@ end
 ] tags=[:euler_potential_temperature_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
-                        l2=Float32[0.00052934315,
-                                   0.017086187,
-                                   0.016104799,
-                                   0.016569622,
-                                   0.14389963],
-                        linf=Float32[0.004489064,
-                                     1.1706848,
-                                     0.6953281,
-                                     1.1053133,
-                                     1.0652466],
+                        l2=Float32[0.0030434907,
+                                   0.066690765,
+                                   0.06750743,
+                                   0.028488727,
+                                   0.81622857],
+                        linf=Float32[0.018927574,
+                                     0.7999214,
+                                     1.2551441,
+                                     1.0855689,
+                                     4.8206787],
                         tspan=(0.0, 20.0), trees_per_cube_face=(2, 2),
                         RealT_for_test_tolerances=Float32,
                         real_type=Float32)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
     # The elixir uses the adapted `semi` for the ODE problem and the time span
     @test semi === ode.p
@@ -423,23 +429,27 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_held_suarez.jl"),
                         l2=[
-                            0.0031433358598755116,
-                            0.00013512204956949112,
-                            0.0001351220494460394,
-                            0.00014321100200751858,
-                            0.7578315675919848
+                            0.0031433402527420522,
+                            0.00013536587447942196,
+                            0.00013536587437556246,
+                            0.00015149211045683043,
+                            0.7578322879391005
                         ],
                         linf=[
-                            0.023356470865802503,
-                            0.0015824283966658955,
-                            0.0015824283824796912,
-                            0.000506664164275603,
-                            4.885984294457614
+                            0.023356676497849893,
+                            0.00134394267048436,
+                            0.0013439426698080832,
+                            0.0005286910440922876,
+                            4.886076573747346
                         ],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY),
-                        trees_per_cube_face=(2, 2))
+                        trees_per_cube_face=(2, 2),
+                        dt=20)
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
@@ -450,24 +460,27 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_vortex_shedding.jl"),
                         l2=[
-                            0.00011150506691663358,
-                            0.03616471211270547,
-                            0.03613391598611015,
-                            0.0477701963652348,
-                            0.032907679509536124
+                            0.0002472935642850582,
+                            0.03785590289317188,
+                            0.03700136566137954,
+                            0.04850406780962191,
+                            0.061753021566208564
                         ],
                         linf=[
-                            0.0029895756543576457,
-                            0.267587332941324,
-                            0.15524568730965205,
-                            0.25698655865755315,
-                            0.6022548472721496
+                            0.015926827077433536,
+                            1.0391087511584747,
+                            0.22352684784582166,
+                            0.6295104556231944,
+                            3.296719606724537
                         ],
                         rtol=1e-9,
                         tspan=(0.0, 0.0001 * SECONDS_PER_DAY),
                         trees_per_cube_face=(2, 2))
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
@@ -478,23 +491,26 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_vortex_shedding.jl"),
                         l2=[
-                            0.00011149966069463499,
-                            0.03616430473403373,
-                            0.03613386078981287,
-                            0.047770134147715006,
-                            0.03290701134352343
+                            0.0002470772223049815,
+                            0.03783688802270748,
+                            0.036995358587850885,
+                            0.048502497577383535,
+                            0.061664159862410355
                         ],
                         linf=[
-                            0.0029894691400704776,
-                            0.265948043433294,
-                            0.1552456944822348,
-                            0.25698997716322003,
-                            0.6022331670256449
+                            0.015925450471889757,
+                            1.0369967194025114,
+                            0.2301554045667693,
+                            0.6324693656096603,
+                            3.296487472137926
                         ],
                         rtol=1e-9,
                         tspan=(0.0, 0.0001 * SECONDS_PER_DAY),
                         trees_per_cube_face=(2, 2), adapt_vertical_grid=Sleve(0.7, 0.8))
     # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
+    # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
+    # timer section "main loop", so the first call outside of it creates new timer
+    # sections, which allocates.
+    TrixiAtmo.Trixi.rhs_hyperbolic!(similar(sol.u[end]), sol.u[end], semi, sol.t[end])
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end

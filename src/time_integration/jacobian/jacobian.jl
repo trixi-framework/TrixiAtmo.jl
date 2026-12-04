@@ -33,13 +33,15 @@ is done.
 update_jacobian!(::Nothing, u_ode, semi, gamma_dt) = nothing
 
 """
-    solve_jacobian!(b_ode, jacobian, semi, gamma_dt)
+    solve_jacobian!(b_ode, jacobian, u_ode, semi, gamma_dt)
 
 Solve the linear system `(I / gamma_dt - J) x = b_ode` in place, where `J` is the
 approximate Jacobian assembled by [`update_jacobian!`](@ref) and `gamma_dt = gamma * dt`.
+The solution `u_ode` at the beginning of the time step is the state at which `b_ode` and `x`
+are transformed if the variables of `J` differ from those of the equations.
 For `jacobian = nothing`, i.e., `J = 0`, this scales `b_ode` by `gamma_dt`.
 """
-function solve_jacobian!(b_ode, ::Nothing, semi, gamma_dt)
+function solve_jacobian!(b_ode, ::Nothing, u_ode, semi, gamma_dt)
     b_ode .*= gamma_dt
     return nothing
 end

@@ -1,14 +1,12 @@
 # An idealized baroclinic instability test case, using the specialization that combines
 # conservative and nonconservative fluxes in a single kernel, see
 # `Trixi.combine_conservative_and_nonconservative_fluxes`.
-# For optimal results consider increasing the resolution to 16x16x8 trees per cube face.
 #
 # References:
 # - Paul A. Ullrich, Thomas Melvin, Christiane Jablonowski, Andrew Staniforth (2013)
 #   A proposed baroclinic wave test case for deep- and shallow-atmosphere dynamical cores
 #   https://doi.org/10.1002/qj.2241
 
-using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
 equations = CompressibleEulerPotentialTemperatureEquations3D(c_p = 1004,
@@ -21,7 +19,7 @@ aux_field = aux_field_gravity_earth
 boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
-polydeg = 5
+polydeg = 4
 # The surface flux is equivalent to `(FluxLMARS(340), flux_zero)`, but returns both
 # contributions from a single kernel. The volume flux is equivalent to
 # `(flux_kennedy_gruber, flux_nonconservative_souza_etal)`, but `FluxTurbo` selects a
@@ -31,9 +29,10 @@ volume_flux = FluxTurbo(flux_kennedy_gruber, flux_nonconservative_souza_etal)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
-trees_per_cube_face = (8, 4)
+trees_per_cube_face = (20, 13)
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000,
-                                      polydeg = polydeg, initial_refinement_level = 0)
+                                      polydeg = polydeg, initial_refinement_level = 0,
+                                      keep_columns_together = true)
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                     source_terms = source_terms_coriolis,
@@ -72,10 +71,10 @@ callbacks = CallbackSet(summary_callback,
                         save_solution)
 
 ###############################################################################
-# Use a Runge-Kutta method with automatic (error based) time step size control
-# Enable threading of the RK method for better performance on multiple threads
-tol = 1e-6
-sol = solve(ode,
-            SSPRK43(thread = Trixi.Threaded());
-            abstol = tol, reltol = tol, ode_default_options()...,
-            callback = callbacks)
+# Use a linear IMEX method with the vertically implicit Jacobian. In contrast to the
+# Rosenbrock-W methods, the linear IMEX methods treat the difference between the right-hand
+# side and the approximate Jacobian explicitly, which restricts the time step further.
+jacobian = JacobianVerticalTwoSided(c = 340)
+
+dt = 40 # seconds
+sol = Trixi.solve(ode, ARS343(); dt = dt, callback = callbacks, jacobian = jacobian)
