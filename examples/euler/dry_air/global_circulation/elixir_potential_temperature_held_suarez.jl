@@ -6,7 +6,6 @@
 #   Compressible Nonhydrostatic Dry Atmosphere
 #   https://doi.org/10.1029/2022MS003527
 
-using OrdinaryDiffEqLowStorageRK
 using Trixi, TrixiAtmo
 
 @inline function source_terms_hs_relaxation(u, aux, x, t,
@@ -77,10 +76,11 @@ solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
 
 # these are the settings used in Souza et al.
-trees_per_cube_face = (10, 8)
+trees_per_cube_face = (20, 13)
 
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000.0,
-                                      polydeg = polydeg, initial_refinement_level = 0)
+                                      polydeg = polydeg, initial_refinement_level = 0,
+                                      keep_columns_together = true)
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                     source_terms = source_terms_held_suarez,
@@ -113,9 +113,9 @@ callbacks = CallbackSet(summary_callback,
                         save_solution)
 
 ###############################################################################
-# Use a Runge-Kutta method with automatic (error based) time step size control
-# Enable threading of the RK method for better performance on multiple threads
-sol = solve(ode,
-            RDPK3SpFSAL49(; thread = Trixi.Threaded());
-            abstol = 1.0e-5, reltol = 1.0e-5, ode_default_options()...,
-            callback = callbacks);
+# Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
+# is restricted by the horizontal dynamics only
+jacobian = JacobianVerticalTwoSided(c = 340)
+
+dt = 60 # seconds
+sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)
