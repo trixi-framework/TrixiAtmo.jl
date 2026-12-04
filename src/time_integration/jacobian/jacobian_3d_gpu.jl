@@ -106,7 +106,8 @@ end
 end
 
 # The vertical component of the velocity follows from `d(rho_w)`, while its horizontal
-# components are solved with `J = 0`
+# components are solved with `J = 0`, i.e., their right-hand side
+# `b` is multiplied by `gamma_dt`.
 @inline function hevi2cons(x_vertical, b, u, vertical_direction, gamma_dt,
                            equations::CompressibleEulerVectorInvariantEquations3D)
     x_rho, x_rho_w, x_rho_theta = x_vertical
@@ -153,7 +154,8 @@ end
 end
 
 # `dE = gamma p / ((gamma - 1) rho_theta) d(rho_theta) - |v|^2 / 2 d(rho) + v . d(rho_v)`,
-# where the horizontal components of `d(rho_v)` are solved with `J = 0`
+# where the horizontal components of `d(rho_v)` are solved with `J = 0`, i.e., their
+# right-hand side `b` is multiplied by `gamma_dt`.
 @inline function hevi2cons(x_vertical, b, u, vertical_direction, gamma_dt,
                            equations::CompressibleEulerEnergyEquations3D)
     (; gamma) = equations
