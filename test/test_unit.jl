@@ -437,7 +437,8 @@ end
 
     flux_functions = (flux_ranocha, flux_chandrashekar, flux_shima_etal,
                       flux_kennedy_gruber, FluxLMARS(340))
-    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                               flux_ranocha_waruszewski_etal)
     gravity_terms = (flux_nonconservative_waruszewski_etal,
                      flux_nonconservative_isothermal, flux_nonconservative_souza_etal)
 
@@ -551,6 +552,190 @@ end
                                                     normal_direction, equations) ≈
               flux_nonconservative_isothermal(u_ll, u_rr_isothermal, aux_ll, aux_rr,
                                               normal_direction, equations)
+    end
+end
+
+@testitem "Unit: Consistency check for fluxes with total energy 3D: CETEE" setup=[Setup] tags=[:unit_fluxes] begin
+    equations = CompressibleEulerTotalEnergyEquations3D(c_p = 1004.0,
+                                                        c_v = 717.0,
+                                                        gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    aux_ll = SVector(1700.0)
+    aux_rr = SVector(2900.0)
+    prim_ll = SVector(1.1, 2.0, -1.5, 0.5, 9.0e4)
+    prim_rr = SVector(0.9, -1.0, 3.0, 1.2, 7.5e4)
+    u_ll = prim2cons(prim_ll, aux_ll, equations)
+    u_rr = prim2cons(prim_rr, aux_rr, equations)
+
+    normal_directions = [SVector(1.0, 0.0, 0.0),
+        SVector(0.0, 1.0, 0.0),
+        SVector(0.0, 0.0, 1.0),
+        SVector(0.5, -0.5, 0.2),
+        SVector(-1.2, 0.3, 1.4)]
+
+    # The total energy includes the potential energy
+    @test energy_total(u_ll, aux_ll, equations) ≈
+          energy_internal(u_ll, aux_ll, equations) +
+          energy_kinetic(u_ll, aux_ll, equations) + u_ll[1] * aux_ll[1]
+    @test entropy2cons(cons2entropy(u_ll, aux_ll, equations), aux_ll, equations) ≈ u_ll
+
+    flux_functions = (flux_ranocha, flux_chandrashekar, flux_shima_etal,
+                      flux_kennedy_gruber, FluxLMARS(340))
+    combined_flux_functions = (flux_lmars_combined, flux_kennedy_gruber_souza_etal,
+                               flux_ranocha_waruszewski_etal)
+    gravity_terms = (flux_nonconservative_waruszewski_etal,
+                     flux_nonconservative_isothermal, flux_nonconservative_souza_etal)
+
+    for normal_direction in normal_directions
+        # Consistency of the conservative fluxes
+        for flux_function in flux_functions
+            @test flux_function(u_ll, u_ll, aux_ll, aux_ll, normal_direction, equations) ≈
+                  flux(u_ll, aux_ll, normal_direction, equations)
+        end
+        for flux_function in combined_flux_functions
+            flux_left, flux_right = flux_function(u_ll, u_ll, aux_ll, aux_ll,
+                                                  normal_direction, equations)
+            @test flux_left ≈ flux(u_ll, aux_ll, normal_direction, equations)
+            @test flux_right ≈ flux(u_ll, aux_ll, normal_direction, equations)
+        end
+
+        # The gravity terms vanish for a constant geopotential and act only on the momentum
+        for flux_gravity in gravity_terms
+            @test iszero(flux_gravity(u_ll, u_rr, aux_ll, aux_ll, normal_direction,
+                                      equations))
+            flux_g = flux_gravity(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+            @test iszero(flux_g[1]) && iszero(flux_g[5])
+        end
+
+        # The fused flux agrees with the separate conservative flux and gravity term
+        flux_left, flux_right = flux_kennedy_gruber_souza_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                               normal_direction, equations)
+        flux_kg = flux_kennedy_gruber(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                      equations)
+        @test flux_left ≈
+              flux_kg +
+              0.5 * flux_nonconservative_souza_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                              normal_direction, equations)
+        @test flux_right ≈
+              flux_kg +
+              0.5 * flux_nonconservative_souza_etal(u_rr, u_ll, aux_rr, aux_ll,
+                                              normal_direction, equations)
+        flux_left, flux_right = flux_ranocha_waruszewski_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                              normal_direction, equations)
+        flux_r = flux_ranocha(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+        @test flux_left ≈
+              flux_r +
+              0.5 * flux_nonconservative_waruszewski_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                    normal_direction, equations)
+        @test flux_right ≈
+              flux_r +
+              0.5 * flux_nonconservative_waruszewski_etal(u_rr, u_ll, aux_rr, aux_ll,
+                                                    normal_direction, equations)
+        flux_left, flux_right = flux_lmars_combined(u_ll, u_rr, aux_ll, aux_rr,
+                                                    normal_direction, equations)
+        @test flux_left == flux_right
+        @test flux_left ≈
+              FluxLMARS(340)(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+
+        # All fluxes are homogeneous of degree one in the normal direction
+        for flux_function in (flux_functions..., gravity_terms...)
+            @test flux_function(u_ll, u_rr, aux_ll, aux_rr, 2.5 * normal_direction,
+                                equations) ≈
+                  2.5 * flux_function(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                equations)
+        end
+        for flux_function in combined_flux_functions
+            for i in 1:2
+                @test flux_function(u_ll, u_rr, aux_ll, aux_rr, 2.5 * normal_direction,
+                                    equations)[i] ≈
+                      2.5 * flux_function(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                    equations)[i]
+            end
+        end
+
+        # The volume terms are entropy conservative, i.e., (with the entropy flux
+        # potential `rho * v⋅n`)
+        #     2 * ([[w]] ⋅ f - [[ψ]]) = w_ll ⋅ g(u_ll, u_rr) - w_rr ⋅ g(u_rr, u_ll)
+        w_ll = cons2entropy(u_ll, aux_ll, equations)
+        w_rr = cons2entropy(u_rr, aux_rr, equations)
+        psi_ll = u_ll[1] * (prim_ll[2] * normal_direction[1] +
+                  prim_ll[3] * normal_direction[2] + prim_ll[4] * normal_direction[3])
+        psi_rr = u_rr[1] * (prim_rr[2] * normal_direction[1] +
+                  prim_rr[3] * normal_direction[2] + prim_rr[4] * normal_direction[3])
+        for flux_function in (flux_ranocha, flux_chandrashekar)
+            f = flux_function(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+            g_ll = flux_nonconservative_waruszewski_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                         normal_direction, equations)
+            g_rr = flux_nonconservative_waruszewski_etal(u_rr, u_ll, aux_rr, aux_ll,
+                                                         normal_direction, equations)
+            @test isapprox(2 * (sum((w_rr - w_ll) .* f) - (psi_rr - psi_ll)),
+                           sum(w_ll .* g_ll) - sum(w_rr .* g_rr), atol = 1.0e-11)
+        end
+    end
+
+    # Without gravity, the fluxes reduce to the ones of the formulation whose energy does
+    # not include the potential energy. With gravity, the energy fluxes additionally contain
+    # the mass flux times the mean geopotential.
+    equations_energy = CompressibleEulerEnergyEquations3D(c_p = 1004.0,
+                                                          c_v = 717.0,
+                                                          gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    u_ll_energy = prim2cons(prim_ll, aux_ll, equations_energy)
+    u_rr_energy = prim2cons(prim_rr, aux_rr, equations_energy)
+    phi_avg = 0.5 * (aux_ll[1] + aux_rr[1])
+    for normal_direction in normal_directions
+        for flux_function in (flux_ranocha, flux_chandrashekar, flux_shima_etal,
+                              flux_kennedy_gruber)
+            f = flux_function(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+            f_energy = flux_function(u_ll_energy, u_rr_energy, aux_ll, aux_rr,
+                                     normal_direction, equations_energy)
+            @test f[1:4] ≈ f_energy[1:4]
+            @test f[5] ≈ f_energy[5] + f[1] * phi_avg
+        end
+        # The gravity terms of the momentum coincide
+        for flux_gravity in gravity_terms
+            @test flux_gravity(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                               equations)[2:4] ≈
+                  flux_gravity(u_ll_energy, u_rr_energy, aux_ll, aux_rr,
+                               normal_direction, equations_energy)[2:4]
+        end
+    end
+
+    # The gravity terms of Waruszewski et al. and for an isothermal background state
+    # coincide for states with the same temperature
+    u_rr_isothermal = prim2cons(SVector(0.9, -1.0, 3.0, 1.2, 0.9 / 1.1 * 9.0e4), aux_rr,
+                                equations)
+    for normal_direction in normal_directions
+        @test flux_nonconservative_waruszewski_etal(u_ll, u_rr_isothermal, aux_ll, aux_rr,
+                                                    normal_direction, equations) ≈
+              flux_nonconservative_isothermal(u_ll, u_rr_isothermal, aux_ll, aux_rr,
+                                              normal_direction, equations)
+    end
+
+    # The 2D and 3D versions agree for corresponding states and normal directions
+    equations_2d = CompressibleEulerTotalEnergyEquations2D(c_p = 1004.0, c_v = 717.0,
+                                                           gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    u_ll_2d = prim2cons(SVector(1.1, 2.0, -1.5, 9.0e4), aux_ll, equations_2d)
+    u_rr_2d = prim2cons(SVector(0.9, -1.0, 3.0, 7.5e4), aux_rr, equations_2d)
+    u_ll_3d = prim2cons(SVector(1.1, 2.0, -1.5, 0.0, 9.0e4), aux_ll, equations)
+    u_rr_3d = prim2cons(SVector(0.9, -1.0, 3.0, 0.0, 7.5e4), aux_rr, equations)
+    @test cons2entropy(u_ll_2d, aux_ll, equations_2d) ≈
+          cons2entropy(u_ll_3d, aux_ll, equations)[[1, 2, 3, 5]]
+    for normal_direction in (SVector(1.0, 0.0), SVector(0.0, 1.0), SVector(0.5, -0.5),
+                             SVector(-1.2, 0.3))
+        normal_direction_3d = SVector(normal_direction[1], normal_direction[2], 0.0)
+        for flux_function in (flux_functions..., gravity_terms...)
+            @test flux_function(u_ll_2d, u_rr_2d, aux_ll, aux_rr, normal_direction,
+                                equations_2d) ≈
+                  flux_function(u_ll_3d, u_rr_3d, aux_ll, aux_rr, normal_direction_3d,
+                                equations)[[1, 2, 3, 5]]
+        end
+        for flux_function in combined_flux_functions
+            for i in 1:2
+                @test flux_function(u_ll_2d, u_rr_2d, aux_ll, aux_rr, normal_direction,
+                                    equations_2d)[i] ≈
+                      flux_function(u_ll_3d, u_rr_3d, aux_ll, aux_rr, normal_direction_3d,
+                                    equations)[i][[1, 2, 3, 5]]
+            end
+        end
     end
 end
 

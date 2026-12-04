@@ -40,7 +40,9 @@ Here, ``\rho`` is the density, ``v_1``, ``v_2``, ``v_3`` the velocities, ``e`` t
 ```math
 p = (\gamma - 1) \left( \rho e - \frac{1}{2} \rho (v_1^2+v_2^2+v_3^2) \right)
 ```
-the pressure.
+the pressure. The energy includes the internal and kinetic energy but not the potential
+energy; see [`CompressibleEulerTotalEnergyEquations3D`](@ref) for the formulation whose
+total energy includes the potential energy.
 
 The geopotential ``\phi`` is the only auxiliary variable, see `Trixi.nauxvariables`. Its
 values are given by the function `aux_field(x, equations)` passed to

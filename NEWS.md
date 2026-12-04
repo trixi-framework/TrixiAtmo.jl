@@ -16,6 +16,8 @@ for human readability.
   `flux_ranocha` or `flux_chandrashekar`), `flux_nonconservative_isothermal`, and
   `flux_nonconservative_souza_etal`, as well as the combined fluxes `flux_lmars_combined`
   and `flux_kennedy_gruber_souza_etal` ([#79]).
+- The `CompressibleEulerTotalEnergyEquations3D` are the 3D version of the
+  `CompressibleEulerTotalEnergyEquations2D` with the same numerical fluxes ([#88]).
 
 #### Changed
 
