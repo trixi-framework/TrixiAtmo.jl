@@ -505,15 +505,34 @@ both sides differ only in their sign.
 @inline function flux_etec_artiano_etal(u_ll, u_rr, aux_ll, aux_rr,
                                         normal_direction::AbstractVector,
                                         equations::CompressibleEulerPotentialTemperatureEquations2D)
-    f = flux_etec(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+    # Unpack left and right state
+    rho_theta_ll = u_ll[4]
+    rho_theta_rr = u_rr[4]
+    phi_ll = aux_ll[1]
+    phi_rr = aux_rr[1]
+    rho_ll, v1_ll, v2_ll, p_ll = cons2prim(u_ll, aux_ll, equations)
+    rho_rr, v1_rr, v2_rr, p_rr = cons2prim(u_rr, aux_rr, equations)
+    v_dot_n_ll = v1_ll * normal_direction[1] + v2_ll * normal_direction[2]
+    v_dot_n_rr = v1_rr * normal_direction[1] + v2_rr * normal_direction[2]
+
+    gammamean = stolarsky_mean(rho_theta_ll, rho_theta_rr, equations.gamma)
+    v1_avg = 0.5f0 * (v1_ll + v1_rr)
+    v2_avg = 0.5f0 * (v2_ll + v2_rr)
+    p_avg = 0.5f0 * (p_ll + p_rr)
+
+    # Conservative part, cf. `flux_etec`
+    f4 = gammamean * 0.5f0 * (v_dot_n_ll + v_dot_n_rr)
+    f1 = f4 * ln_mean(rho_ll / rho_theta_ll, rho_rr / rho_theta_rr)
+    f2 = f1 * v1_avg + p_avg * normal_direction[1]
+    f3 = f1 * v2_avg + p_avg * normal_direction[2]
 
     # Nonconservative part, cf. `flux_nonconservative_artiano_etal`, scaled by 0.5
-    rho_avg = stolarsky_mean(u_ll[1], u_rr[1], equations.gamma)
-    gravity = 0.5f0 * rho_avg * (aux_rr[1] - aux_ll[1])
-    g = SVector(zero(gravity), normal_direction[1] * gravity,
-                normal_direction[2] * gravity, zero(gravity))
+    rho_avg = stolarsky_mean(rho_ll, rho_rr, equations.gamma)
+    gravity = 0.5f0 * rho_avg * (phi_rr - phi_ll)
+    g2 = normal_direction[1] * gravity
+    g3 = normal_direction[2] * gravity
 
-    return f + g, f - g
+    return SVector(f1, f2 + g2, f3 + g3, f4), SVector(f1, f2 - g2, f3 - g3, f4)
 end
 
 @inline Trixi.combine_conservative_and_nonconservative_fluxes(::typeof(flux_etec_artiano_etal), ::CompressibleEulerPotentialTemperatureEquations2D) = Trixi.True()
