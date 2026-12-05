@@ -51,11 +51,15 @@ CPU. Parallel simulations with MPI are not supported.
 # Keywords
 - `solution_variables`: function `(u, equations) -> SVector(...)` converting the conservative
   variables `u` at a node to the variables to be visualized, which may also return a scalar
-  (e.g., `pressure`). By default, the primitive variables (if `cons2prim` is available) or the
-  conservative variables (otherwise) are used.
+  (e.g., `pressure`). As in Trixi.jl, it is called as `solution_variables(u, aux, equations)`
+  with the auxiliary variables `aux` at the node for equations with auxiliary variables (see
+  `Trixi.nauxvariables`), e.g., the compressible Euler equations with the geopotential as
+  auxiliary variable. By default, the primitive variables (if `cons2prim` is available) or
+  the conservative variables (otherwise) are used.
 - `variable_names`: names of the visualized variables. By default, they are given by
   `varnames(solution_variables, equations)`. If this method does not exist, the name of the
-  function `solution_variables` is used for a scalar quantity, e.g., `"pressure"`.
+  function `solution_variables` is used for a scalar quantity, e.g., `"pressure"`, or the
+  generic name `"variable"` if `solution_variables` is an anonymous function.
 - `layer`: the horizontal layer to extract, either `:surface` for the bottom of the spherical
   shell or a positive integer `n` for the bottom face of the `n`-th layer of elements counted
   from the bottom, i.e., `layer = 1` is equivalent to `layer = :surface`.
@@ -71,11 +75,21 @@ coordinates via
 fig, ax, plt = Makie.contourf(pds; kwargs...)
 plt = Makie.contourf!(ax, pds; kwargs...)
 ```
-`Makie.contourf` creates a figure with an axis and a colorbar and returns a
-`Makie.FigureAxisPlot`, which can be destructured as above. `Makie.contourf!` adds the plot to
-the existing axis `ax` and returns the filled contour plot, e.g., to create a
-`Makie.Colorbar`. A `PlotDataShell` with a single variable, e.g., created with
-`solution_variables = pressure`, can also be passed directly instead of `pds`.
+`Makie.contourf` creates an axis and a colorbar in a new figure, or in the figure `fig` passed
+as second argument via `Makie.contourf(pds, fig; kwargs...)` as in Trixi.jl. The figure is
+resized such that the aspect ratio of the axis matches the plotted ranges of longitude and
+latitude. `Makie.contourf` returns a `Makie.FigureAxisPlot`, which can be destructured as
+above. `Makie.contourf!` adds the plot to the existing axis `ax` and returns the filled
+contour plot, e.g., to create a `Makie.Colorbar`. A `PlotDataShell` with a single variable,
+e.g., created with `solution_variables = pressure`, can also be passed directly instead of
+`pds`.
+
+As for the plot data of Trixi.jl, all variables of a `PlotDataShell` with several variables
+are plotted in a grid of subplots via
+```julia
+fig, axes = Makie.contourf(pd; kwargs...)
+```
+which displays the figure. Again, a figure can be passed as second argument.
 
 The visualization points of each element are triangulated separately in the
 longitude-latitude plane. If a pole lies inside a cell of visualization points (e.g., for
@@ -89,8 +103,12 @@ Keywords for plotting:
   e.g., `lon_limits = (-60, 180)` for the range from 60°W to 180°, requires a projection with
   `lon_min <= -60`, e.g., `LonLat(lon_min = -60)` or `LonLat(lon_min = -180)`. The range of
   latitude defaults to `(-90, 90)`.
-- `title`: title of the plot (only for `Makie.contourf`); defaults to the name of the variable.
-- `colormap`: colormap of the filled contours; defaults to `:viridis`.
+- `title`: title of the plot (only for `Makie.contourf` with a single variable); defaults to
+  the name of the variable.
+- `plot_mesh`: whether to draw the boundaries of the elements of the layer as grey lines (only
+  for `Makie.contourf`); defaults to `false`.
+- `colormap`: colormap of the filled contours; defaults to the default colormap of Trixi.jl
+  for Makie.jl (`:inferno`).
 - `linecolor`, `linewidth`, `linestyle`: color, width, and style (e.g., `:dash`) of the
   contour lines at the edges of the bands of the filled contours; default to `:black`, `0.5`,
   and `:solid`. With `linewidth = 0`, no contour lines are drawn.
@@ -110,7 +128,7 @@ Plots.jl are not supported and throw an error.
 julia> pd = PlotDataShell(sol) # primitive variables at the surface
 
 julia> keys(pd)
-("rho", "v1", "v2", "v3", "p1", "phi")
+("rho", "v1", "v2", "v3", "p1")
 
 julia> pd = PlotDataShell(sol; solution_variables = pressure, layer = 2,
                           projection = LonLat(lon_min = -180))
@@ -122,11 +140,11 @@ The surface pressure in hPa of the baroclinic instability (see
 `examples/euler/dry_air/global_circulation` via
 ```julia
 using CairoMakie
-pressure_hpa(u, equations) = pressure(u, equations) / 100
+pressure_hpa(u, aux, equations) = pressure(u, aux, equations) / 100
 pd = PlotDataShell(sol; solution_variables = pressure_hpa,
                    variable_names = "Surface pressure [hPa]")
 fig, ax, plt = contourf(pd; lon_limits = (0, 240), lat_limits = (0, 90),
-                        levels = 11, colormap = :plasma)
+                        levels = 11, colormap = :plasma, plot_mesh = true)
 save("surface_pressure.png", fig)
 ```
 Several variables, e.g., the pressure and the first Cartesian component of the velocity at
@@ -135,6 +153,7 @@ the surface, can be plotted using the same triangulation via
 pd = PlotDataShell(sol) # primitive variables
 contourf(pd["p1"]; lon_limits = (0, 240), lat_limits = (0, 90))
 contourf(pd["v1"]; lon_limits = (0, 240), lat_limits = (0, 90))
+fig, axes = contourf(pd) # all primitive variables
 ```
 """
 struct PlotDataShell{Coordinates, Data, VariableNames, Projection} <:
@@ -144,6 +163,10 @@ struct PlotDataShell{Coordinates, Data, VariableNames, Projection} <:
     triangles::Matrix{Int} # `3 × n_triangles` indices of the vertices of each triangle
     data::Data # `n_points × n_variables` values of the variables at the points
     variable_names::VariableNames
+    # Coordinates of the vertices of the boundaries of the elements in the map projection,
+    # with the lines separated by `NaN`s as in `Trixi.PlotData2DCartesian`
+    mesh_vertices_x::Coordinates
+    mesh_vertices_y::Coordinates
     projection::Projection
 end
 
@@ -156,28 +179,9 @@ function Base.show(io::IO, pd::PlotDataShell)
           typeof(pd.data), ", ",
           typeof(pd.variable_names), ", ",
           typeof(pd.projection),
-          "}(<x>, <y>, <triangles>, <data>, <variable_names>, <projection>)")
+          "}(<x>, <y>, <triangles>, <data>, <variable_names>, <mesh_vertices_x>, " *
+          "<mesh_vertices_y>, <projection>)")
     return nothing
-end
-
-# Since `PlotDataShell <: Trixi.AbstractPlotData{2}`, the generic plotting methods of Trixi.jl
-# for two-dimensional plot data (e.g., the Plots.jl recipes and `Makie.plot` as heatmap) would
-# apply to it. However, they assume the data structure of `Trixi.PlotData2DCartesian` and
-# fail with obscure errors. Thus, we throw a clear error instead (see also the method of
-# `Makie.convert_arguments` in the Makie.jl extension).
-function _throw_unsupported_plot()
-    throw(ArgumentError("a `PlotDataShell` and its variables can only be plotted with " *
-                        "`Makie.contourf` and `Makie.contourf!` (with Makie.jl loaded), " *
-                        "e.g., `contourf(pd[variable_name])`"))
-end
-
-function RecipesBase.apply_recipe(::AbstractDict{Symbol, Any}, ::PlotDataShell)
-    return _throw_unsupported_plot()
-end
-
-function RecipesBase.apply_recipe(::AbstractDict{Symbol, Any},
-                                  ::Trixi.PlotDataSeries{<:PlotDataShell})
-    return _throw_unsupported_plot()
 end
 
 function PlotDataShell(sol::Trixi.TrixiODESolution; kwargs...)
@@ -218,13 +222,16 @@ function PlotDataShell(u_ode, semi; solution_variables = nothing,
     variable_names_ = _variable_names(solution_variables_, equations, variable_names,
                                       n_variables)
 
-    # The triangulation depends only on the coordinates of the visualization points.
-    # Points that are duplicated in the triangulation (e.g., at the periodic boundary of the
-    # longitude) get the values of the original points via `point_indices`.
-    (; x, y, triangles, point_indices) = _triangulate(projection, coordinates...)
+    # The triangulation and the boundaries of the elements depend only on the coordinates of
+    # the visualization points. Points that are duplicated in the triangulation (e.g., at the
+    # periodic boundary of the longitude) get the values of the original points via
+    # `point_indices`.
+    geometry = _triangulate(projection, coordinates...)
+    (; x, y, triangles, point_indices, mesh_vertices_x, mesh_vertices_y) = geometry
     data = reshape(values, :, n_variables)[point_indices, :]
 
-    return PlotDataShell(x, y, triangles, data, variable_names_, projection)
+    return PlotDataShell(x, y, triangles, data, variable_names_, mesh_vertices_x,
+                         mesh_vertices_y, projection)
 end
 
 # Return the Cartesian coordinates `(x, y, z)` and the values of `solution_variables` at the
@@ -236,22 +243,28 @@ end
 function _layer_visualization_points(u, equations, solver, cache, solution_variables,
                                      layer, nvisnodes)
     (; node_coordinates) = cache.elements
+    # `nothing` if the equations do not have auxiliary variables
+    aux = Trixi.get_aux_vars(cache)
     layer_elements = _layer_elements(layer, solver, cache)
     n_nodes_2d = Trixi.nnodes(solver)^2
     n_layer_elements = length(layer_elements)
 
-    # Select the conservative variables and the coordinates at the nodes at the bottom face
-    # of the elements of the layer. For simulations on GPUs, they are selected on the GPU,
-    # and only these nodes are copied to the CPU.
-    u_layer = Array(u[:, :, :, 1, layer_elements])
-    layer_coordinates = reshape(Array(node_coordinates[:, :, :, 1, layer_elements]),
+    # Select the conservative variables, the auxiliary variables, and the coordinates at the
+    # nodes at the bottom face of the elements of the layer. For simulations on GPUs, they
+    # are selected on the GPU, and only these nodes are copied to the CPU.
+    u_layer = _bottom_face_nodes(u, layer_elements)
+    aux_layer = _bottom_face_nodes(aux, layer_elements)
+    layer_coordinates = reshape(_bottom_face_nodes(node_coordinates, layer_elements),
                                 3, n_nodes_2d, n_layer_elements)
 
-    # Evaluate `solution_variables` at these nodes
+    # Evaluate `solution_variables` at these nodes. As in Trixi.jl, the auxiliary variables
+    # are passed as additional argument if the equations have auxiliary variables, i.e.,
+    # `solution_variables(u, aux, equations)`. Otherwise, `aux_node` is an empty tuple.
     nodes = Iterators.product(eachnode(solver), eachnode(solver), 1:n_layer_elements)
     layer_values = map(nodes) do (i, j, idx)
         u_node = Trixi.get_node_vars(u_layer, equations, solver, i, j, idx)
-        return _as_svector(solution_variables(u_node, equations))
+        aux_node = Trixi.get_aux_node_vars(aux_layer, equations, solver, i, j, idx)
+        return _as_svector(solution_variables(u_node, aux_node..., equations))
     end
 
     n_variables = length(first(layer_values))
@@ -271,6 +284,12 @@ function _layer_visualization_points(u, equations, solver, cache, solution_varia
     return coordinates, values
 end
 
+# Select the nodes at the bottom faces of the `layer_elements` of an `array` of size
+# `(n, nnodes, nnodes, nnodes, n_elements)` (e.g., the conservative variables `u`) and copy
+# them to the CPU. Without auxiliary variables, `aux` is `nothing`.
+_bottom_face_nodes(array, layer_elements) = Array(array[:, :, :, 1, layer_elements])
+_bottom_face_nodes(::Nothing, _) = nothing
+
 # Scalar quantities are treated as a single variable
 _as_svector(x::Number) = SVector(x)
 _as_svector(x::SVector) = x
@@ -282,8 +301,9 @@ function _variable_names(solution_variables, equations, variable_names, n_variab
         if hasmethod(varnames, Tuple{typeof(solution_variables), typeof(equations)})
             variable_names = varnames(solution_variables, equations)
         elseif n_variables == 1 && solution_variables isa Function
-            # Use the name of the function, e.g., `"pressure"`, for a scalar quantity
-            variable_names = (string(nameof(solution_variables)),)
+            # Use the name of the function, e.g., `"pressure"`, for a scalar quantity.
+            name = string(nameof(solution_variables))
+            variable_names = ('#' in name ? "variable" : name,)
         else
             throw(ArgumentError("`variable_names` must be passed since there is no " *
                                 "method `varnames(solution_variables, equations)`"))
@@ -367,14 +387,19 @@ end
 
 # Return the coordinates `x` and `y` of the triangulated visualization points in the map
 # `projection`, the `3 × n_triangles` matrix `triangles` of the indices of the vertices of
-# each triangle, and the vector `point_indices` of the (linear) indices of the original
-# visualization points of each point of the triangulation. The arguments are the Cartesian
-# coordinates of the visualization points (see `_layer_visualization_points`).
+# each triangle, the vector `point_indices` of the (linear) indices of the original
+# visualization points of each point of the triangulation, and the coordinates
+# `mesh_vertices_x` and `mesh_vertices_y` of the boundaries of the elements in the map
+# projection (separated by `NaN`s). The arguments are the Cartesian coordinates of the
+# visualization points (see `_layer_visualization_points`).
 function _triangulate(projection::LonLat, x, y, z)
-    lon, lat = _cartesian_to_lon_lat(x, y, z)
-    (; lon, lat, triangles, point_indices) = _spherical_layer_triangulation(lon, lat;
+    lon_vis, lat_vis = _cartesian_to_lon_lat(x, y, z)
+    (; lon, lat, triangles, point_indices) = _spherical_layer_triangulation(lon_vis,
+                                                                            lat_vis;
                                                                             projection.lon_min)
-    return (; x = lon, y = lat, triangles, point_indices)
+    mesh_lines = _spherical_layer_mesh_lines(lon_vis, lat_vis; projection.lon_min)
+    return (; x = lon, y = lat, triangles, point_indices,
+            mesh_vertices_x = mesh_lines.lon, mesh_vertices_y = mesh_lines.lat)
 end
 
 # Convert Cartesian coordinates to longitude in `[0, 360]` and latitude in degrees
@@ -516,5 +541,81 @@ function _push_point!(lon, lat, point_indices, lon_point, lat_point, point_index
     push!(lat, lat_point)
     push!(point_indices, point_index)
     return length(lon)
+end
+
+# Return the boundaries of the elements in the longitude-latitude plane for plotting the mesh
+# with `Makie.lines`, given the longitude `lon_vis` and latitude `lat_vis` of the
+# visualization points as for `_spherical_layer_triangulation`. The boundary of each element
+# is the closed line through the visualization points on the boundary of the reference
+# element.
+#
+# As in the triangulation, a vertex at a pole, where the longitude is not defined, is
+# replaced by the line at the pole between the longitudes of its two neighbors on the
+# boundary. The longitude is shifted by multiples of 360° along the line such that it changes
+# by at most 180° between neighboring vertices. Thus, the boundary of an element containing a
+# pole ends at the longitude of its start shifted by ±360°. Each line is shifted by a multiple
+# of 360° such that its minimum longitude lies in the range from `lon_min` to `lon_min + 360°`.
+# If it extends beyond `lon_min + 360°`, it is added a second time shifted by -360° such that
+# both ends of the range are covered.
+#
+# Return a named tuple `(; lon, lat)` of vectors of the coordinates of the vertices of all
+# lines, which are separated by `NaN`s.
+function _spherical_layer_mesh_lines(lon_vis, lat_vis; lon_min = 0)
+    # Linear indices of the visualization points on the boundary of the reference element in
+    # counterclockwise order, with the first index running fastest
+    nvisnodes = isqrt(size(lon_vis, 1))
+    indices = LinearIndices((nvisnodes, nvisnodes))
+    boundary = vcat(indices[1:(end - 1), 1], indices[end, 1:(end - 1)],
+                    indices[end:-1:2, end], indices[1, end:-1:2])
+    n_boundary = length(boundary)
+
+    RealT = eltype(lon_vis)
+    lon = RealT[]
+    lat = RealT[]
+    lon_line = RealT[]
+    lat_line = RealT[]
+
+    for element in axes(lon_vis, 2)
+        empty!(lon_line)
+        empty!(lat_line)
+        for k in eachindex(boundary)
+            point = boundary[k]
+            lat_point = lat_vis[point, element]
+            if isapprox(abs(lat_point), 90)
+                previous = boundary[mod1(k - 1, n_boundary)]
+                next = boundary[mod1(k + 1, n_boundary)]
+                _push_unwrapped!(lon_line, lat_line, lon_vis[previous, element],
+                                 lat_point)
+                _push_unwrapped!(lon_line, lat_line, lon_vis[next, element], lat_point)
+            else
+                _push_unwrapped!(lon_line, lat_line, lon_vis[point, element], lat_point)
+            end
+        end
+        # Close the line
+        _push_unwrapped!(lon_line, lat_line, first(lon_line), first(lat_line))
+
+        lon_line_min, lon_line_max = extrema(lon_line)
+        shift = 360 * cld(lon_min - lon_line_min, 360)
+        shifts = lon_line_max + shift > lon_min + 360 ? (shift, shift - 360) : (shift,)
+        for shift in shifts
+            append!(lon, lon_line .+ shift)
+            append!(lat, lat_line)
+            push!(lon, convert(RealT, NaN))
+            push!(lat, convert(RealT, NaN))
+        end
+    end
+
+    return (; lon, lat)
+end
+
+# Append a point to a line, with its longitude shifted by a multiple of 360° such that it
+# differs by at most 180° from the longitude of the previous point
+function _push_unwrapped!(lon_line, lat_line, lon_point, lat_point)
+    if !isempty(lon_line)
+        lon_point += 360 * round((last(lon_line) - lon_point) / 360)
+    end
+    push!(lon_line, lon_point)
+    push!(lat_line, lat_point)
+    return nothing
 end
 end # @muladd

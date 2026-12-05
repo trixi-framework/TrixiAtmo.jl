@@ -5,7 +5,7 @@ module TrixiAtmoMakieExt
 using Makie: Makie
 
 using TrixiAtmo: TrixiAtmo, @muladd, PlotDataShell, LonLat
-using TrixiAtmo.Trixi: PlotDataSeries
+using TrixiAtmo.Trixi: Trixi, PlotDataSeries
 
 # By default, Julia/LLVM does not use fused multiply-add operations (FMAs).
 # Since these FMAs can increase the performance of many numerical algorithms,
@@ -18,37 +18,100 @@ using TrixiAtmo.Trixi: PlotDataSeries
 const PlotDataShellLonLat = PlotDataShell{<:Any, <:Any, <:Any, <:LonLat}
 const PlotDataSeriesLonLat = PlotDataSeries{<:PlotDataShellLonLat}
 
+# The Makie.jl extension of Trixi.jl is loaded together with this extension (Makie.jl
+# is a weak dependency of Trixi.jl as well) to reuse some of its internal helpers to plot
+# a `PlotDataShell` in the same way as the plot data of Trixi.jl.
+trixi_makie_ext() = Base.get_extension(Trixi, :TrixiMakieExt)
+
+# The default colormap of the plots of Trixi.jl with Makie.jl
+default_Makie_colormap() = trixi_makie_ext().default_Makie_colormap()
+
 # As for the plot data of Trixi.jl, filled contour plots of a single variable are created
 # with `Makie.contourf` and `Makie.contourf!`. The keywords are documented in the docstring
 # of `PlotDataShell`, since methods defined in this extension do not appear in the API
 # reference of TrixiAtmo.jl.
-function Makie.contourf(pds::PlotDataSeriesLonLat;
-                        lon_limits = default_lon_limits(pds.plot_data.projection),
-                        lat_limits = (-90, 90),
+function Makie.contourf(pds::PlotDataSeriesLonLat, fig = Makie.Figure();
                         title = pds.plot_data.variable_names[pds.variable_id],
                         kwargs...)
-    fig = Makie.Figure()
-    ax = Makie.Axis(fig[1, 1]; title, xlabel = "longitude", ylabel = "latitude",
-                    xticks = degree_ticks(lon_limits),
-                    xtickformat = lons -> format_longitude.(lons),
-                    yticks = degree_ticks(lat_limits),
-                    ytickformat = lats -> format_latitude.(lats))
-    plt = Makie.contourf!(ax, pds; lon_limits, lat_limits, kwargs...)
-    Makie.Colorbar(fig[1, 2], plt)
-
-    # Make the width of the axis proportional to the plotted longitude range and its
-    # height proportional to the plotted latitude range.
-    lon_lat_ratio = (lon_limits[2] - lon_limits[1]) / (lat_limits[2] - lat_limits[1])
-    Makie.colsize!(fig.layout, 1, Makie.Aspect(1, lon_lat_ratio))
+    ax, plt = contourf_lon_lat!(fig.layout, 1, 1, pds; title, kwargs...)
     Makie.resize_to_layout!(fig)
 
     # As for single plots in Trixi.jl, return the figure together with the axis and the plot
     return Makie.FigureAxisPlot(fig, ax, plt)
 end
 
+# As in Trixi.jl, all variables of a `PlotDataShell` are plotted in a grid of subplots.
+# A `PlotDataShell` with a single variable, e.g., a scalar quantity such as the pressure,
+# is plotted as this variable.
+function Makie.contourf(pd::PlotDataShellLonLat, fig = Makie.Figure(); kwargs...)
+    n = length(pd)
+    if n == 1
+        return Makie.contourf(PlotDataSeries(pd, 1), fig; kwargs...)
+    end
+
+    cols = n <= 3 ? n : ceil(Int, sqrt(n))
+    rows = cld(n, cols)
+
+    # In contrast to Trixi.jl, the axis and the colorbar of each subplot are placed in
+    # neighboring columns of the layout of the figure instead of a nested layout. Thus, the
+    # figure can be resized to the aspect ratio of the axes (see `contourf_lon_lat!`).
+    (; FigureAndAxes, _makie_ticks) = trixi_makie_ext()
+    axes = Matrix{Makie.Axis}(undef, rows, cols)
+    for (i, (variable_name, pds)) in enumerate(pd)
+        row, col = cld(i, cols), mod1(i, cols)
+        # Use fewer ticks since the subplots are relatively small
+        axes[row, col], _ = contourf_lon_lat!(fig.layout, row, 2 * col - 1, pds;
+                                              title = variable_name, tick_step = 60,
+                                              colorbar_ticks = _makie_ticks(n),
+                                              kwargs...)
+    end
+
+    # As in Trixi.jl, fill the remaining cells of the grid with empty axes.
+    for i in (n + 1):(rows * cols)
+        row, col = cld(i, cols), mod1(i, cols)
+        axes[row, col] = Makie.Axis(fig[row, 2 * col - 1])
+        Makie.hidedecorations!(axes[row, col])
+        Makie.hidespines!(axes[row, col])
+    end
+    Makie.resize_to_layout!(fig)
+
+    display(fig)
+    return FigureAndAxes(fig, axes)
+end
+
+# Create an axis with the filled contour plot of a single variable in the cell `(row, col)`
+# of the `layout` (e.g., `fig.layout` of a figure `fig`) and a colorbar in the cell
+# `(row, col + 1)`. Return the axis and the filled contour plot.
+function contourf_lon_lat!(layout, row, col, pds::PlotDataSeriesLonLat;
+                           lon_limits = default_lon_limits(pds.plot_data.projection),
+                           lat_limits = (-90, 90), title = "", plot_mesh = false,
+                           tick_step = 30, colorbar_ticks = Makie.automatic, kwargs...)
+    ax = Makie.Axis(layout[row, col]; title, xlabel = "longitude", ylabel = "latitude",
+                    xticks = degree_ticks(lon_limits, tick_step),
+                    xtickformat = lons -> format_longitude.(lons),
+                    yticks = degree_ticks(lat_limits, tick_step),
+                    ytickformat = lats -> format_latitude.(lats))
+    plt = Makie.contourf!(ax, pds; lon_limits, lat_limits, kwargs...)
+    Makie.Colorbar(layout[row, col + 1], plt; ticks = colorbar_ticks)
+
+    # plot the mesh
+    if plot_mesh
+        (; mesh_vertices_x, mesh_vertices_y) = pds.plot_data
+        Makie.lines!(ax, mesh_vertices_x, mesh_vertices_y; color = :grey, linewidth = 1)
+    end
+
+    # Make the width of the axis proportional to the plotted longitude range and its
+    # height proportional to the plotted latitude range. The figure needs to be resized to
+    # the layout afterward.
+    lon_lat_ratio = (lon_limits[2] - lon_limits[1]) / (lat_limits[2] - lat_limits[1])
+    Makie.colsize!(layout, col, Makie.Aspect(row, lon_lat_ratio))
+
+    return ax, plt
+end
+
 function Makie.contourf!(ax, pds::PlotDataSeriesLonLat;
                          lon_limits = default_lon_limits(pds.plot_data.projection),
-                         lat_limits = (-90, 90), colormap = :viridis,
+                         lat_limits = (-90, 90), colormap = default_Makie_colormap(),
                          linecolor = :black, linewidth = 0.5, linestyle = :solid,
                          kwargs...)
     (; plot_data, variable_id) = pds
@@ -83,11 +146,7 @@ function Makie.contourf!(ax, pds::PlotDataSeriesLonLat;
 end
 
 # A `PlotDataShell` with a single variable, e.g., a scalar quantity such as the pressure,
-# can be plotted directly
-function Makie.contourf(pd::PlotDataShellLonLat; kwargs...)
-    return Makie.contourf(single_variable(pd); kwargs...)
-end
-
+# can be plotted directly into an existing axis
 function Makie.contourf!(ax, pd::PlotDataShellLonLat; kwargs...)
     return Makie.contourf!(ax, single_variable(pd); kwargs...)
 end
@@ -99,7 +158,8 @@ end
 function Makie.convert_arguments(::Type{<:Makie.Plot},
                                  ::Union{PlotDataShell,
                                          PlotDataSeries{<:PlotDataShell}})
-    return TrixiAtmo._throw_unsupported_plot()
+    throw(ArgumentError("a `PlotDataShell` and its variables can only be plotted with " *
+                        "`Makie.contourf` and `Makie.contourf!`"))
 end
 
 function single_variable(pd::PlotDataShell)
@@ -160,10 +220,12 @@ function crop_triangulation(lon, lat, values, triangles, lon_limits, lat_limits)
            new_indices[visible_triangles]
 end
 
-# Ticks at multiples of 30° within the plotted range. For small
+# Ticks at multiples of `step` (in degrees) within the plotted range. For small
 # ranges, Makie.jl chooses the ticks automatically.
-function degree_ticks(limits)
-    ticks = (30 * ceil(Int, limits[1] / 30)):30:(30 * floor(Int, limits[2] / 30))
+function degree_ticks(limits, step = 30)
+    first_tick = step * ceil(Int, limits[1] / step)
+    last_tick = step * floor(Int, limits[2] / step)
+    ticks = first_tick:step:last_tick
     return length(ticks) >= 2 ? ticks : Makie.automatic
 end
 

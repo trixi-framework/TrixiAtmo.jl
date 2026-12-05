@@ -16,6 +16,12 @@ for human readability.
   `flux_ranocha` or `flux_chandrashekar`), `flux_nonconservative_isothermal`, and
   `flux_nonconservative_souza_etal`, as well as the combined fluxes `flux_lmars_combined`
   and `flux_kennedy_gruber_souza_etal` ([#79]).
+- The new type `PlotDataShell` holds the variables on a horizontal layer of a
+  simulation on a spherical shell, triangulated in a map projection, currently the
+  longitude-latitude projection `LonLat`. With Makie.jl loaded, `Makie.contourf` and
+  `Makie.contourf!` create filled contour plots of its variables, e.g., of the surface
+  pressure of the baroclinic instability, optionally together with the boundaries of the
+  elements (`plot_mesh = true`) ([#266]).
 
 #### Changed
 
@@ -100,11 +106,6 @@ for human readability.
 ## Changes in the v0.1 lifecycle
 
 #### Added
-- The new type `PlotDataShell` holds the variables on a horizontal layer of a
-  simulation on a spherical shell, triangulated in a map projection, currently the
-  longitude-latitude projection `LonLat`. With Makie.jl loaded, `Makie.contourf` and
-  `Makie.contourf!` create filled contour plots of its variables, e.g., of the surface
-  pressure of the baroclinic instability ([#266]).
 - The `CompressibleEulerMoistPotentialTemperatureEquations3D` are the compressible Euler
   equations with gravity with the virtual potential temperature as prognostic variable and
   the moisture variables of a microphysics scheme, whose right-hand sides are given by
