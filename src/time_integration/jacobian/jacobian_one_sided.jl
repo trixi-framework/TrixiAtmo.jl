@@ -344,10 +344,11 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, u_ode, 
                          gamma_dt)
     (; backend, u_vertical) = jacobian
     b = wrap_array(b_ode, semi)
+    u = wrap_array(u_ode, semi)
 
     @trixi_timeit_ext backend timer() "copy right-hand side" b2columns!(backend,
                                                                         u_vertical,
-                                                                        b,
+                                                                        b, u,
                                                                         jacobian,
                                                                         semi)
 
@@ -368,7 +369,7 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, u_ode, 
 
     @trixi_timeit_ext backend timer() "copy solution" columns2solution!(backend,
                                                                         b,
-                                                                        u_vertical,
+                                                                        u_vertical, u,
                                                                         jacobian,
                                                                         semi,
                                                                         gamma_dt)
