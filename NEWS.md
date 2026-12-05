@@ -16,6 +16,9 @@ for human readability.
   `flux_ranocha` or `flux_chandrashekar`), `flux_nonconservative_isothermal`, and
   `flux_nonconservative_souza_etal`, as well as the combined fluxes `flux_lmars_combined`
   and `flux_kennedy_gruber_souza_etal` ([#79]).
+- `JacobianVerticalOneSided` is the same vertical Jacobian as `JacobianVerticalTwoSided`,
+  but with the one-sided condensation of the nested Schur-complement solver, whose reduced
+  system is block-tridiagonal with 3x3 blocks, also on GPUs ([#269]).
 
 #### Changed
 
