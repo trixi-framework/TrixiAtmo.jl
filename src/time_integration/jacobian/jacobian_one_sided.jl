@@ -340,7 +340,8 @@ function update_jacobian!(jacobian::JacobianVerticalOneSidedCache, u_ode, semi,
 end
 
 # Solve `(I / gamma_dt - J) x = b_ode` in place, see `jacobian.jl`
-function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, semi, gamma_dt)
+function solve_jacobian!(b_ode, jacobian::JacobianVerticalOneSidedCache, u_ode, semi,
+                         gamma_dt)
     (; backend, u_vertical) = jacobian
     b = wrap_array(b_ode, semi)
 

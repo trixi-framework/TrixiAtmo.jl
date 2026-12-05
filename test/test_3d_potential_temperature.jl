@@ -229,7 +229,7 @@ end
             jacobian_cache = TrixiAtmo.create_cache_jacobian(jacobian, semi, u_ode)
             TrixiAtmo.update_jacobian!(jacobian_cache, u_ode, semi, gamma_dt)
             x_ode = copy(b_ode)
-            TrixiAtmo.solve_jacobian!(x_ode, jacobian_cache, semi, gamma_dt)
+            TrixiAtmo.solve_jacobian!(x_ode, jacobian_cache, u_ode, semi, gamma_dt)
             return x_ode
         end
         # Preserve original memory since it will be `unsafe_wrap`ped and might
