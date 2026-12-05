@@ -70,8 +70,11 @@ function init(ode::ODEProblem, alg::AbstractLinearIMEXAlgorithm;
     stages = (u, ntuple(_ -> zero(u), Val(nstages(alg) - 1))...)
     rhs_stages = ntuple(_ -> zero(u), Val(nstages(alg)))
     tableau_ = tableau(alg, eltype(u))
+    # The time and the time step use the real type of the time span, which
+    # `semidiscretize` converts to the real type of the semidiscretization, such that,
+    # e.g., `dt = 0.5` can also be passed for a semidiscretization in `Float32`
     t = first(ode.tspan)
-    t, dt = promote(t, dt)
+    dt = convert(typeof(t), dt)
     tdir = sign(ode.tspan[end] - ode.tspan[1])
     iter = 0
     # The arrays of the approximate Jacobian are created for the semidiscretization and the
@@ -190,7 +193,8 @@ function linear_imex_stage!(integrator::LinearIMEXIntegrator, stage, gamma_dt)
 
         @trixi_timeit_ext backend timer() "solve Jacobian" solve_jacobian!(res,
                                                                            integrator.jacobian,
-                                                                           p, gamma_dt)
+                                                                           u, p,
+                                                                           gamma_dt)
 
         @trixi_timeit_ext backend timer() "stage value" linear_imex_stage_value!(backend,
                                                                                  res,

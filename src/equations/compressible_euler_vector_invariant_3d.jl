@@ -58,6 +58,16 @@ struct CompressibleEulerVectorInvariantEquations3D{RealT <: Real} <:
     end
 end
 
+# Together with the specialization of `Adapt.adapt_structure` in Trixi.jl,
+# this allows to move semidiscretizations and their components including
+# the equations to GPUs and adapt the floating point type, e.g.,
+# to `Float32` to improve performance on GPUs.
+function Base.similar(equations::CompressibleEulerVectorInvariantEquations3D,
+                      ::Type{NewRealT}) where {NewRealT}
+    c_p, c_v, gravity = convert.(NewRealT, (equations.c_p, equations.c_v, equations.g))
+    return CompressibleEulerVectorInvariantEquations3D(; c_p, c_v, gravity)
+end
+
 function varnames(::typeof(cons2cons),
                   ::CompressibleEulerVectorInvariantEquations3D)
     ("rho", "v1", "v2", "v3", "rho_theta")

@@ -1,15 +1,10 @@
 # An idealized baroclinic instability test case
-# For optimal results consider increasing the resolution to 16x16x8 trees per cube face, i.e.,
-# set `trees_per_cube_face = (16, 8)` below.
-#
-# This elixir takes about 8 hours, using 16 threads of an AMD Ryzen 7 7800X3D.
 #
 # References:
 # - Paul A. Ullrich, Thomas Melvin, Christiane Jablonowski, Andrew Staniforth (2013)
 #   A proposed baroclinic wave test case for deep- and shallow-atmosphere dynamical cores
 #   https://doi.org/10.1002/qj.2241
 
-using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
 equations = CompressibleEulerEnergyEquations3D(c_p = 1004,
@@ -22,16 +17,17 @@ aux_field = aux_field_gravity_earth
 boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
-polydeg = 5
+polydeg = 4
 surface_flux = (FluxLMARS(340), flux_zero)
 volume_flux = (flux_ranocha, flux_nonconservative_isothermal)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
 
-trees_per_cube_face = (8, 4)
+trees_per_cube_face = (20, 13)
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000,
-                                      polydeg = polydeg, initial_refinement_level = 0)
+                                      polydeg = polydeg, initial_refinement_level = 0,
+                                      keep_columns_together = true)
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                     source_terms = source_terms_coriolis,
@@ -61,10 +57,9 @@ callbacks = CallbackSet(summary_callback,
                         save_solution)
 
 ###############################################################################
-# Use a Runge-Kutta method with automatic (error based) time step size control
-# Enable threading of the RK method for better performance on multiple threads
-tol = 1e-6
-sol = solve(ode,
-            SSPRK43(thread = Trixi.Threaded());
-            abstol = tol, reltol = tol, ode_default_options()...,
-            callback = callbacks)
+# Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
+# is restricted by the horizontal dynamics only
+jacobian = JacobianVerticalTwoSided(c = 340)
+
+dt = 85 # seconds
+sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)
