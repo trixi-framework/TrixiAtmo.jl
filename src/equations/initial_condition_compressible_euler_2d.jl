@@ -164,6 +164,25 @@ function MountainWaveSetup(; theta_0, u0, brunt_vaisala_frequency,
                                      x_damping_start, x_damping_end, damping_rate)...)
 end
 
+# Convert the setup to another real type, e.g., `Float32` on GPUs. Together with the
+# specialization of `Adapt.adapt_structure` below, `trixi_adapt` converts the setup when it
+# is used as initial condition, source terms, or boundary value function of a
+# `BoundaryConditionDirichlet` of a semidiscretization.
+function Base.similar(setup::MountainWaveSetup, ::Type{NewRealT}) where {NewRealT}
+    @unpack theta_0, u0, brunt_vaisala_frequency = setup
+    @unpack z_damping_start, z_damping_end = setup
+    @unpack x_damping_start, x_damping_end, damping_rate = setup
+    return MountainWaveSetup(convert.(NewRealT,
+                                      (theta_0, u0, brunt_vaisala_frequency,
+                                       z_damping_start, z_damping_end,
+                                       x_damping_start, x_damping_end, damping_rate))...)
+end
+
+function Adapt.adapt_structure(::Trixi.TrixiAdaptor{<:Any, NewRealT},
+                               setup::MountainWaveSetup) where {NewRealT}
+    return similar(setup, NewRealT)
+end
+
 # Initial condition
 @inline function (setup::MountainWaveSetup)(x, t,
                                             equations::AbstractCompressibleEulerEquations{2,

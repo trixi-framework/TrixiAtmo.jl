@@ -299,6 +299,64 @@ end
     @test flux_1d[1:3] ≈ flux_3d[[1, 2, 5]]
 end
 
+@testitem "Unit: Consistency check for combined fluxes with Potential Temperature: CEPTE" setup=[Setup] tags=[:unit_fluxes] begin
+    equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004.0,
+                                                                 c_v = 717.0,
+                                                                 gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    u_ll = SVector(1.1, -0.5, 2.34, 330.0)
+    u_rr = SVector(0.9, 1.5, -0.7, 280.0)
+    aux_ll = SVector(1700.0)
+    aux_rr = SVector(2900.0)
+
+    normal_directions = [SVector(1.0, 0.0),
+        SVector(0.0, 1.0),
+        SVector(0.5, -0.5),
+        SVector(-1.2, 0.3)]
+
+    for normal_direction in normal_directions
+        # The combined fluxes agree with the separate conservative and nonconservative ones
+        flux_left, flux_right = flux_lmars_combined(u_ll, u_rr, aux_ll, aux_rr,
+                                                    normal_direction, equations)
+        flux_lmars = FluxLMARS(340)(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                    equations)
+        @test flux_left == flux_lmars
+        @test flux_right == flux_lmars
+
+        flux_left, flux_right = flux_etec_artiano_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                       normal_direction, equations)
+        f = flux_etec(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+        @test flux_left ≈
+              f +
+              0.5 * flux_nonconservative_artiano_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                                normal_direction, equations)
+        @test flux_right ≈
+              f +
+              0.5 * flux_nonconservative_artiano_etal(u_rr, u_ll, aux_rr, aux_ll,
+                                                normal_direction, equations)
+
+        # Consistency with the physical flux for a constant geopotential
+        for flux_function in (flux_lmars_combined, flux_etec_artiano_etal)
+            flux_left, flux_right = flux_function(u_ll, u_ll, aux_ll, aux_ll,
+                                                  normal_direction, equations)
+            @test flux_left ≈ flux(u_ll, aux_ll, normal_direction, equations)
+            @test flux_right ≈ flux(u_ll, aux_ll, normal_direction, equations)
+        end
+
+        # The boundary conditions return the first contribution of the combined flux
+        boundary_condition = BoundaryConditionDirichlet((x, t, equations) -> u_rr)
+        @test boundary_condition(u_ll, aux_ll, normal_direction, SVector(0.0, 0.0), 0.0,
+                                 flux_lmars_combined, equations) ==
+              boundary_condition(u_ll, aux_ll, normal_direction, SVector(0.0, 0.0), 0.0,
+                                 FluxLMARS(340), equations)
+        @test boundary_condition_slip_wall(u_ll, aux_ll, normal_direction,
+                                           SVector(0.0, 0.0), 0.0,
+                                           flux_lmars_combined, equations) ==
+              boundary_condition_slip_wall(u_ll, aux_ll, normal_direction,
+                                           SVector(0.0, 0.0), 0.0,
+                                           (FluxLMARS(340), flux_zero), equations)[1]
+    end
+end
+
 @testitem "Unit: Consistency check for ES LMARS flux with Potential Temperature: CEPTE" setup=[Setup] tags=[:unit_fluxes] begin
     # Set up equations and dummy conservative variables state
     equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004.0,
