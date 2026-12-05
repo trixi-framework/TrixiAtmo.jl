@@ -3,19 +3,9 @@
 #   A New Terrain-Following Vertical Coordinate Formulation for Atmospheric Prediction Models
 #   Monthly Weather Review, 130(10), 2459–2480
 #   https://doi.org/10.1175/1520-0493(2002)130
-#
-# To run on a GPU, load the corresponding package (e.g., `using Metal`) and set
-# `storage_type` (e.g., `MtlArray`, `CuArray`, or `ROCArray`) and `real_type = Float32`
-# below or via `trixi_include`. GPUs require combined conservative and nonconservative
-# fluxes, e.g., `surface_flux = flux_lmars_combined` and
-# `volume_flux = flux_kennedy_gruber_souza_etal`.
 
 using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
-
-storage_type = nothing # e.g., `MtlArray` to run on Apple GPUs
-real_type = nothing    # e.g., `Float32` to run on GPUs
-RealT = something(real_type, Float64)
 
 ###############################################################################
 # semidiscretization of the compressible Euler equations
@@ -23,12 +13,10 @@ equations = CompressibleEulerTotalEnergyEquations2D(c_p = 1004,
                                                     c_v = 717,
                                                     gravity = EARTH_GRAVITATIONAL_ACCELERATION)
 
-# The setup is not converted by `trixi_adapt`, so it is created with the real type `RealT`
-setup = MountainWaveSetup(theta_0 = RealT(280), u0 = RealT(10),
-                          brunt_vaisala_frequency = RealT(0.01),
-                          z_damping_start = RealT(13000), z_damping_end = RealT(21000),
-                          x_damping_start = RealT(20000), x_damping_end = RealT(25000),
-                          damping_rate = RealT(0.03))
+setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01,
+                          z_damping_start = 13000, z_damping_end = 21000,
+                          x_damping_start = 20000, x_damping_end = 25000,
+                          damping_rate = 0.03)
 aux_field = aux_field_gravity
 
 boundary = BoundaryConditionDirichlet(setup)
@@ -59,8 +47,14 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
                                     boundary_conditions = boundary_conditions,
                                     aux_field = aux_field)
 
-# Move the semidiscretization to the GPU and/or change the real type, see above
-semi = trixi_adapt(semi; real_type, storage_type)
+# Setting `real_type` allows to change the real number type, e.g., to `Float32`.
+# This is particularly useful when changing the `storage_type` to a GPU array
+# type such as `MtlArray` (Apple), `ROCArray` (AMD), or `CuArray` (NVIDIA CUDA).
+# On GPUs, the surface and volume fluxes must combine the conservative and nonconservative
+# contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, e.g.,
+# `surface_flux = flux_lmars_combined` and
+# `volume_flux = flux_kennedy_gruber_souza_etal`.
+semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing)
 
 ###############################################################################
 # ODE solvers, callbacks etc.
