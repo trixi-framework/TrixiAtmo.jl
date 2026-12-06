@@ -297,6 +297,25 @@ end
     @test length(at_pole) == 8
     @test all(line -> length(line[1]) == 4 * (5 - 1) + 2, at_pole)
     @test all(line -> length(line[1]) == 4 * (5 - 1) + 1, setdiff(lines, at_pole))
+    # The `n`-th line consists of the visualization points on the boundary of the reference
+    # element of the `n`-th element, with the longitude shifted by a multiple of 360°. At the
+    # poles, the longitude is arbitrary.
+    function is_same_point((lon_1, lat_1), (lon_2, lat_2))
+        return lat_1 == lat_2 &&
+               (isapprox(abs(lat_1), 90) ||
+                (isapprox(sind(lon_1), sind(lon_2); atol = 1.0e-12) &&
+                 isapprox(cosd(lon_1), cosd(lon_2); atol = 1.0e-12)))
+    end
+    on_boundary = vec([i in (1, 5) || j in (1, 5) for i in 1:5, j in 1:5])
+    for (element, (lon_line, lat_line)) in enumerate(lines)
+        line_points = collect(zip(lon_line, lat_line))
+        boundary_points = collect(zip(lon_vis[on_boundary, element],
+                                      lat_vis[on_boundary, element]))
+        @test all(point -> any(other -> is_same_point(point, other), boundary_points),
+                  line_points)
+        @test all(point -> any(other -> is_same_point(point, other), line_points),
+                  boundary_points)
+    end
 
     # With an odd number, the poles lie inside of elements and some elements cross the
     # periodic boundary at 0°/360° longitude. These elements are added a second time.
@@ -422,6 +441,18 @@ end
     @test isempty(axes[2, 3].scene.plots)
     fig = Makie.Figure()
     @test first(Makie.contourf(pd, fig)) === fig
+    # Up to three variables are plotted in a single row. All keywords are passed to each
+    # subplot, which has ticks at multiples of 60°.
+    two_variables(u, aux, equations) = SVector(u[1], u[5])
+    pd_two = PlotDataShell(sol; solution_variables = two_variables,
+                           variable_names = ("rho", "rho_theta"))
+    fig, axes = Makie.contourf(pd_two; lon_limits = (0, 240), lat_limits = (0, 90))
+    @test size(axes) == (1, 2)
+    @test [ax.title[] for ax in axes] == ["rho" "rho_theta"]
+    @test all(ax -> ax.limits[] == ((0, 240), (0, 90)), axes)
+    @test all(ax -> ax.xticks[] == 0:60:240 && ax.yticks[] == 0:60:60, axes)
+    @test all(ax -> isapprox(/(ax.scene.viewport[].widths...), 240 / 90; rtol = 1.0e-2),
+              axes)
 
     # Makie.jl computes the levels only from the values of the triangles overlapping the
     # plotted range. The surface pressure decreases towards the poles, so that its minimum
@@ -452,8 +483,7 @@ end
     # Other plot types throw a clear error instead of the obscure errors resulting from the
     # generic methods of Trixi.jl for 2D plot data (e.g., `Makie.plot` as heatmap)
     @test_throws ArgumentError("a `PlotDataShell` and its variables can only be plotted " *
-                               "with `Makie.contourf` and `Makie.contourf!`, e.g., " *
-                               "`contourf(pd[variable_name])`") Makie.plot(pd["p1"])
+                               "with `Makie.contourf` and `Makie.contourf!`") Makie.plot(pd["p1"])
     @test_throws ArgumentError Makie.heatmap(pd["p1"])
     @test_throws ArgumentError Makie.contour(pd["p1"])
     @test_throws ArgumentError Makie.plot!(ax, pd["p1"])
@@ -529,6 +559,9 @@ end
     @test ext.degree_ticks((-90, 90)) == -90:30:90
     @test ext.degree_ticks((-60, 180)) == -60:30:180
     @test ext.degree_ticks((10, 20)) === Makie.automatic
+    @test ext.degree_ticks((0, 360), 60) == 0:60:360
+    @test ext.degree_ticks((-90, 90), 60) == -60:60:60
+    @test ext.degree_ticks((0, 50), 60) === Makie.automatic
     @test ext.format_longitude.([-60, 0, 30, 180, 240, 360, 22.5]) ==
           ["60W", "0", "30E", "180", "120W", "0", "22.5E"]
     @test ext.format_latitude.([-30, 0, 60, 90]) == ["30S", "0", "60N", "90N"]
