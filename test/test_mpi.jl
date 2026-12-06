@@ -89,8 +89,7 @@ end
     # Check partitioning: the vertical Jacobian requires that the columns are kept together
     # on the ranks
     @test nelements(solver, semi.cache) % TrixiAtmo.nlayers(mesh) == 0
-    # `PlotDataShell` does not support parallel simulations with MPI. The error is thrown on
-    # all ranks before any communication.
+    # `PlotDataShell` does not support parallel simulations with MPI.
     @test_throws ArgumentError("`PlotDataShell` does not support parallel simulations " *
                                "with MPI") PlotDataShell(sol)
 end
