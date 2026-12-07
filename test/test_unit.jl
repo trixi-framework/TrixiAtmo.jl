@@ -638,14 +638,27 @@ end
     equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
                                                  EARTH_ROTATION_RATE,
                                                  formulation = SkewSymmetricForm())
-    u = SVector(1.1, -0.5, 2.34)
-    aux_vars = zeros(26)
-    TrixiAtmo.calc_aux_node!(aux_vars,
-                             hcat(SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0)),
-                             SVector(0.0, 0.0, 0.0), equations, nothing)
-    orientation = 1
-    @test flux_ec(u, u, aux_vars, aux_vars, orientation, equations)[1] ≈
-          flux(u, aux_vars, orientation, equations)
+    u_ll = SVector(1.1, -0.5, 2.34)
+    u_rr = SVector(0.9, 1.5, -0.7)
+    basis = hcat(SVector(1.0, 0.0, 0.0), SVector(0.0, 1.0, 0.0))
+    x = SVector(0.0, 0.0, 0.0)
+    aux_ll, aux_rr = zeros(26), zeros(26)
+    TrixiAtmo.calc_aux_node!(aux_ll, basis, x, equations, nothing)
+    # A bottom jump distinguishes the two flux contributions.
+    TrixiAtmo.calc_aux_node!(aux_rr, basis, x, equations, (x, equations) -> 0.25)
+
+    for (orientation, normal_direction) in enumerate((SVector(1.0, 0.0), SVector(0.0, 1.0)))
+        flux_left, flux_right = flux_ec(u_ll, u_ll, aux_ll, aux_ll, orientation, equations)
+        physical_flux = flux(u_ll, aux_ll, orientation, equations)
+        @test flux_left ≈ physical_flux
+        @test flux_right ≈ physical_flux
+
+        flux_left, flux_right = flux_ec(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
+        normal_left, normal_right = flux_ec(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                            equations)
+        @test flux_left ≈ normal_left
+        @test flux_right ≈ normal_right
+    end
 end
 
 @testitem "Unit: Variable names and Cartesian conversion for covariant shallow water" setup=[Setup] tags=[:unit_fluxes] begin
