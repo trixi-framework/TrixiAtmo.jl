@@ -296,7 +296,19 @@ end
                                   orientation_or_normal_direction, equations)
     diss = numflux.dissipation(u_ll, u_rr, aux_vars_ll, aux_vars_rr,
                                orientation_or_normal_direction, equations)
-    return flux + diss
+    if Trixi.combine_conservative_and_nonconservative_fluxes(numflux.numerical_flux,
+                                                             equations) isa True
+        flux_ll, flux_rr = flux
+        return flux_ll + diss, flux_rr + diss
+    else
+        return flux + diss
+    end
+end
+
+@inline function Trixi.combine_conservative_and_nonconservative_fluxes(numflux::FluxPlusDissipation,
+                                                                       equations::AbstractCovariantEquations)
+    return Trixi.combine_conservative_and_nonconservative_fluxes(numflux.numerical_flux,
+                                                                 equations)
 end
 
 # Central flux for abstract covariant equations as a function of the state vectors u_ll and
@@ -360,9 +372,6 @@ end
 abstract type AbstractCompressibleMoistEulerEquations{NDIMS, NVARS} <:
               AbstractEquations{NDIMS, NVARS} end
 
-abstract type AbstractCovariantShallowWaterEquations2D{GlobalCoordinateSystem} <:
-              AbstractCovariantEquations{2, 3, GlobalCoordinateSystem, 3} end
-
 abstract type AbstractCovariantEulerEquations{NDIMS, GlobalCoordinateSystem, NVARS} <:
               AbstractCovariantEquations{NDIMS, NDIMS, GlobalCoordinateSystem, NVARS} end
 
@@ -380,7 +389,6 @@ end
 
 include("covariant_advection.jl")
 include("covariant_shallow_water.jl")
-include("covariant_shallow_water_split.jl")
 include("covariant_euler_energy_2d.jl")
 include("compressible_moist_euler_2d.jl")
 include("compressible_rainy_euler_2d.jl")

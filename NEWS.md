@@ -24,6 +24,7 @@ for human readability.
   elements (`plot_mesh = true`) ([#266]).
 
 #### Changed
+- `CovariantShallowWaterEquations2D` now supports both `DivergenceForm()` (the default) and `SkewSymmetricForm()`. The latter replaces `SplitCovariantShallowWaterEquations2D`. For the skew-symmetric formulation, use `flux_ec` as the volume and surface flux, or `FluxPlusDissipation(flux_ec, DissipationLocalLaxFriedrichs())` at dissipative interfaces. The combined `flux_ec` replaces the conservative/nonconservative flux tuple and returns the left and right contributions for the same normal ([#296]).
 
 #### Deprecated
 
