@@ -18,6 +18,7 @@ for human readability.
   and `flux_kennedy_gruber_souza_etal` ([#79]).
 
 #### Changed
+- Use `CovariantShallowWaterEquations2D(...; formulation = SkewSymmetricForm())` in place of `SplitCovariantShallowWaterEquations2D(...)`. The default `DivergenceForm()` retains the standard weak formulation. For the skew-symmetric formulation, use `flux_ec` as the volume and surface flux, or `FluxPlusDissipation(flux_ec, DissipationLocalLaxFriedrichs())` at dissipative interfaces. The combined `flux_ec` replaces the conservative/nonconservative flux tuple and returns the left and right contributions for the same normal ([#296]).
 
 #### Deprecated
 
