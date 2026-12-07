@@ -3,7 +3,6 @@
 #   A proposed baroclinic wave test case for deep- and shallow-atmosphere dynamical cores
 #   https://doi.org/10.1002/qj.2241
 
-using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
 equations = CompressibleEulerVectorInvariantEquations3D(c_p = 1004, c_v = 717,
@@ -15,7 +14,7 @@ aux_field = aux_field_gravity_earth
 boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
-polydeg = 5
+polydeg = 4
 # Both fluxes return the conservative and the nonconservative contributions from a single
 # kernel. `FluxTurbo` selects a SIMD-vectorized implementation of the flux differencing
 # volume integral, which is equivalent to `volume_flux = flux_etec`.
@@ -24,9 +23,10 @@ volume_flux = FluxTurbo(flux_etec)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
-trees_per_cube_face = (8, 4)
+trees_per_cube_face = (20, 13)
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000,
-                                      polydeg = polydeg, initial_refinement_level = 0)
+                                      polydeg = polydeg, initial_refinement_level = 0,
+                                      keep_columns_together = true)
 
 # The Coriolis source term is the same as for the momentum, since the variables contain the
 # velocity
@@ -58,10 +58,9 @@ callbacks = CallbackSet(summary_callback,
                         save_solution)
 
 ###############################################################################
-# Use a Runge-Kutta method with automatic (error based) time step size control
-# Enable threading of the RK method for better performance on multiple threads
-tol = 1e-6
-sol = solve(ode,
-            SSPRK43(thread = Trixi.Threaded());
-            abstol = tol, reltol = tol, ode_default_options()...,
-            callback = callbacks)
+# Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
+# is restricted by the horizontal dynamics only
+jacobian = JacobianVerticalTwoSided(c = 340)
+
+dt = 85 # seconds
+sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)

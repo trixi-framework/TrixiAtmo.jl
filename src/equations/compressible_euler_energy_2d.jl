@@ -35,7 +35,9 @@ Here, ``\rho`` is the density, ``v_1``, ``v_2`` are the velocities, ``e`` is the
 ```math
 p = (\gamma - 1) \left( \rho e - \frac{1}{2} \rho (v_1^2+v_2^2) \right)
 ```
-the pressure.
+the pressure. The energy includes the internal and kinetic energy but not the potential
+energy; see [`CompressibleEulerTotalEnergyEquations2D`](@ref) for the formulation whose
+total energy includes the potential energy.
 
 The geopotential ``\phi`` is the only auxiliary variable, see `Trixi.nauxvariables`. Its
 values are given by the function `aux_field(x, equations)` passed to
@@ -64,6 +66,16 @@ struct CompressibleEulerEnergyEquations2D{RealT <: Real} <:
                                 gamma,
                                 inv_gamma_minus_one)
     end
+end
+
+# Together with the specialization of `Adapt.adapt_structure` in Trixi.jl,
+# this allows to move semidiscretizations and their components including
+# the equations to GPUs and adapt the floating point type, e.g.,
+# to `Float32` to improve performance on GPUs.
+function Base.similar(equations::CompressibleEulerEnergyEquations2D,
+                      ::Type{NewRealT}) where {NewRealT}
+    c_p, c_v, gravity = convert.(NewRealT, (equations.c_p, equations.c_v, equations.g))
+    return CompressibleEulerEnergyEquations2D(; c_p, c_v, gravity)
 end
 
 function varnames(::typeof(cons2cons),

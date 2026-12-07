@@ -93,10 +93,23 @@ end
         @test eltype(@inferred flux_etec(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
                                          equations)) ==
               RealT
-        for i in 1:2
-            @test eltype(@inferred flux_lmars_es(u_ll, u_rr, aux_ll, aux_rr,
-                                                 normal_direction, equations)[i]) ==
-                  RealT
+        for flux_function in (flux_lmars_es, flux_lmars_combined, flux_etec_artiano_etal)
+            for i in 1:2
+                @test eltype(@inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
+                                                     normal_direction, equations)[i]) ==
+                      RealT
+            end
+        end
+        for surface_flux_function in (flux_lmars_es, flux_lmars_combined)
+            @test eltype(@inferred boundary_condition_slip_wall(u_inner, aux_inner,
+                                                                normal_direction, x, t,
+                                                                surface_flux_function,
+                                                                equations)) == RealT
+            boundary_condition = BoundaryConditionDirichlet((x, t, equations) -> u)
+            @test eltype(@inferred boundary_condition(u_inner, aux_inner,
+                                                      normal_direction, x, t,
+                                                      surface_flux_function,
+                                                      equations)) == RealT
         end
 
         x_2d = SVector(zero(RealT), one(RealT))
@@ -429,6 +442,10 @@ end
         equations = @inferred CompressibleEulerEnergyEquations2D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
                                                                  gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerEnergyEquations2D{NewRealT}
+        end
 
         x = SVector(zero(RealT))
         t = zero(RealT)
@@ -499,6 +516,10 @@ end
         equations = @inferred CompressibleEulerEnergyEquations3D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
                                                                  gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerEnergyEquations3D{NewRealT}
+        end
 
         x = SVector(zero(RealT))
         t = zero(RealT)
@@ -559,11 +580,86 @@ end
     end
 end
 
+@testitem "Type stability: Compressible Euler Total Energy 2D" setup=[Setup] tags=[:type_stable_tests] begin
+    for RealT in (Float32, Float64)
+        equations = @inferred CompressibleEulerTotalEnergyEquations2D(c_p = RealT(1004),
+                                                                      c_v = RealT(717),
+                                                                      gravity = RealT(9.81))
+
+        x = SVector(zero(RealT), zero(RealT))
+        t = zero(RealT)
+        # The total energy includes the potential energy, so it must be large enough to
+        # yield a positive pressure
+        u = u_ll = u_rr = u_inner = cons = SVector(one(RealT), one(RealT), one(RealT),
+                                                   RealT(10))
+        aux = aux_ll = aux_rr = SVector(one(RealT))
+
+        normal_direction = SVector(one(RealT), one(RealT))
+
+        # The boundary condition returns the conservative and the nonconservative flux
+        # for a tuple of surface fluxes and only the first contribution of a combined one
+        @test eltype(@inferred boundary_condition_slip_wall(u_inner, aux,
+                                                            normal_direction, x, t,
+                                                            (FluxLMARS(RealT(340)),
+                                                             flux_zero),
+                                                            equations)) ==
+              SVector{4, RealT}
+        @test eltype(@inferred boundary_condition_slip_wall(u_inner, aux,
+                                                            normal_direction, x, t,
+                                                            flux_lmars_combined,
+                                                            equations)) == RealT
+        boundary_condition = BoundaryConditionDirichlet((x, t, equations) -> u)
+        @test eltype(@inferred boundary_condition(u_inner, aux, normal_direction, x, t,
+                                                  flux_lmars_combined, equations)) == RealT
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerTotalEnergyEquations2D{NewRealT}
+        end
+        @test eltype(varnames(cons2prim, equations)) == String
+        @test eltype(@inferred flux(u, aux, normal_direction, equations)) == RealT
+        for flux_function in (flux_ranocha, flux_kennedy_gruber, flux_shima_etal,
+                              flux_chandrashekar, FluxLMARS(RealT(340)),
+                              flux_nonconservative_waruszewski_etal,
+                              flux_nonconservative_isothermal,
+                              flux_nonconservative_souza_etal)
+            @test eltype(@inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
+                                                 normal_direction, equations)) == RealT
+        end
+        for flux_function in (flux_lmars_combined, flux_kennedy_gruber_souza_etal)
+            flux_left, flux_right = @inferred flux_function(u_ll, u_rr, aux_ll, aux_rr,
+                                                            normal_direction, equations)
+            @test eltype(flux_left) == RealT
+            @test eltype(flux_right) == RealT
+        end
+        @test eltype(@inferred cons2prim(u, aux, equations)) == RealT
+        @test eltype(@inferred prim2cons(u, aux, equations)) == RealT
+        @test eltype(@inferred cons2entropy(u, aux, equations)) == RealT
+        @test eltype(@inferred entropy2cons(cons2entropy(u, aux, equations), aux,
+                                            equations)) ==
+              RealT
+        @test typeof(@inferred pressure(u, aux, equations)) == RealT
+        @test typeof(@inferred entropy(cons, aux, equations)) == RealT
+        @test typeof(@inferred energy_kinetic(cons, aux, equations)) == RealT
+        @test typeof(@inferred energy_total(cons, aux, equations)) == RealT
+        @test typeof(@inferred energy_internal(cons, aux, equations)) == RealT
+        @test eltype(@inferred Trixi.max_abs_speeds(u, aux, equations)) == RealT
+        @test typeof(@inferred max_abs_speed_naive(u_ll, u_rr, aux_ll, aux_rr,
+                                                   normal_direction,
+                                                   equations)) == RealT
+        @test typeof(@inferred max_abs_speed(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
+                                             equations)) == RealT
+    end
+end
+
 @testitem "Type stability: Compressible Euler Internal Energy 2D" setup=[Setup] tags=[:type_stable_tests] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerInternalEnergyEquations2D(c_p = RealT(1004),
                                                                          c_v = RealT(717),
                                                                          gravity = RealT(9.81))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerInternalEnergyEquations2D{NewRealT}
+        end
         x = SVector(zero(RealT))
         t = zero(RealT)
         u = u_ll = u_rr = u_inner = cons = SVector(one(RealT), one(RealT), one(RealT),
@@ -615,6 +711,10 @@ end
         equations = @inferred CompressibleEulerVectorInvariantEquations3D(c_p = RealT(1004),
                                                                           c_v = RealT(717),
                                                                           gravity = RealT(EARTH_GRAVITATIONAL_ACCELERATION))
+        for NewRealT in (Float32, Float64)
+            @test typeof(@inferred similar(equations, NewRealT)) ==
+                  CompressibleEulerVectorInvariantEquations3D{NewRealT}
+        end
 
         u = u_ll = u_rr = cons = SVector(one(RealT), one(RealT), one(RealT),
                                          one(RealT), one(RealT))

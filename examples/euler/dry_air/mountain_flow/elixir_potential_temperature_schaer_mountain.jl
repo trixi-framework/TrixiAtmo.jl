@@ -38,7 +38,6 @@ L = 50000
 H = 21000
 
 cells_per_dimension = (100, 50)
-cells_per_dimension = (20, 12)
 mesh = P4estMesh(cells_per_dimension, polydeg = polydeg,
                  faces = terrain_following_faces(topography, -L / 2, L / 2, H),
                  initial_refinement_level = 0, periodicity = (false, false))
@@ -48,27 +47,43 @@ semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
                                     boundary_conditions = boundary_conditions,
                                     aux_field = aux_field)
 
+# Setting `real_type` allows to change the real number type, e.g., to `Float32`.
+# This is particularly useful when changing the `storage_type` to a GPU array
+# type such as `MtlArray` (Apple), `ROCArray` (AMD), or `CuArray` (NVIDIA CUDA).
+# On GPUs, the surface and volume fluxes must combine the conservative and nonconservative
+# contributions, see `Trixi.combine_conservative_and_nonconservative_fluxes`, e.g.,
+# `surface_flux = flux_lmars_combined` and
+# `volume_flux = flux_etec_artiano_etal`.
+semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing)
+
 ###############################################################################
 # ODE solvers, callbacks etc.
 T = 5
-tspan = (0.0, T * 3600.0) #1 hour.
+tspan = (0.0, T * 3600.0) # 5 hours
 
 ode = semidiscretize(semi, tspan)
 
 summary_callback = SummaryCallback()
 
 analysis_interval = 1000
-
-analysis_callback = AnalysisCallback(semi, interval = analysis_interval)
+analysis_callback = AnalysisCallback(semi, interval = analysis_interval,
+                                     analysis_integrals = ())
 
 alive_callback = AliveCallback(analysis_interval = analysis_interval)
 
+save_solution = SaveSolutionCallback(dt = 600.0,
+                                     save_initial_solution = true,
+                                     save_final_solution = true,
+                                     solution_variables = cons2prim)
+
 callbacks = CallbackSet(summary_callback,
                         analysis_callback,
-                        alive_callback)
+                        alive_callback,
+                        save_solution)
 
 ###############################################################################
 # run the simulation
-sol = solve(ode,
-            SSPRK43(thread = Trixi.Threaded());
+# Use `SSPRK43()` without `thread = Trixi.Threaded()` on GPUs
+time_integrator = SSPRK43(thread = Trixi.Threaded())
+sol = solve(ode, time_integrator;
             maxiters = 1.0e7, ode_default_options()..., callback = callbacks)

@@ -241,6 +241,28 @@ end
 end
 
 """
+    flux_lmars_combined(u_ll, u_rr, aux_ll, aux_rr, normal_direction::AbstractVector,
+                        equations::CompressibleEulerPotentialTemperatureEquations2D)
+
+Version of the low Mach number approximate Riemann solver `FluxLMARS(340)` that returns the
+conservative and the nonconservative contribution of the surface flux as a tuple, see
+[`Trixi.combine_conservative_and_nonconservative_fluxes`](@ref). It is therefore used as a
+single `surface_flux` instead of the tuple `(FluxLMARS(340), flux_zero)`, e.g., on GPUs.
+
+The geopotential is continuous across interfaces, so the nonconservative gravity term, which
+is proportional to the jump of the geopotential, vanishes on the surface. Hence both
+contributions are given by the plain LMARS flux and no gravity term is computed here.
+"""
+@inline function flux_lmars_combined(u_ll, u_rr, aux_ll, aux_rr,
+                                     normal_direction::AbstractVector,
+                                     equations::CompressibleEulerPotentialTemperatureEquations2D)
+    flux = FluxLMARS(340)(u_ll, u_rr, aux_ll, aux_rr, normal_direction, equations)
+    return flux, flux
+end
+
+@inline Trixi.combine_conservative_and_nonconservative_fluxes(::typeof(flux_lmars_combined), ::CompressibleEulerPotentialTemperatureEquations2D) = Trixi.True()
+
+"""
     flux_lmars_es(u_ll, u_rr, aux_ll, aux_rr, normal_direction,
                   equations::CompressibleEulerPotentialTemperatureEquations2D)
 
@@ -319,7 +341,8 @@ end
 @inline function boundary_condition_slip_wall(u_inner, aux_inner,
                                               normal_direction::AbstractVector,
                                               x, t,
-                                              surface_flux_function::typeof(flux_lmars_es),
+                                              surface_flux_function::Union{typeof(flux_lmars_combined),
+                                                                           typeof(flux_lmars_es)},
                                               equations::CompressibleEulerPotentialTemperatureEquations2D)
     # normalize the outward pointing direction
     normal = normal_direction / norm(normal_direction)
@@ -331,6 +354,24 @@ end
                          u_inner[2] - 2 * u_normal * normal[1],
                          u_inner[3] - 2 * u_normal * normal[2],
                          u_inner[4])
+
+    # calculate the boundary flux
+    flux, _ = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
+                                    normal_direction, equations)
+
+    return flux
+end
+
+# Dirichlet boundary condition for the combined surface fluxes, which returns only the first
+# contribution of the surface flux as above. The nonconservative gravity term vanishes on
+# the boundary since the inner auxiliary variables are used on both sides.
+@inline function (boundary_condition::BoundaryConditionDirichlet)(u_inner, aux_inner,
+                                                                  normal_direction::AbstractVector,
+                                                                  x, t,
+                                                                  surface_flux_function::Union{typeof(flux_lmars_combined),
+                                                                                               typeof(flux_lmars_es)},
+                                                                  equations::CompressibleEulerPotentialTemperatureEquations2D)
+    u_boundary = boundary_condition.boundary_value_function(x, t, equations)
 
     # calculate the boundary flux
     flux, _ = surface_flux_function(u_inner, u_boundary, aux_inner, aux_inner,
@@ -444,6 +485,57 @@ Entropy and total energy conservative two-point flux by
 
     return SVector(f1, f2, f3, f4)
 end
+
+"""
+    flux_etec_artiano_etal(u_ll, u_rr, aux_ll, aux_rr, normal_direction::AbstractVector,
+                           equations::CompressibleEulerPotentialTemperatureEquations2D)
+
+Fused version of [`flux_etec`](@ref) and [`flux_nonconservative_artiano_etal`](@ref) that
+computes the conservative and the nonconservative contributions in a single kernel,
+returning the tuple
+
+    flux_etec(u_ll, u_rr, aux_ll, aux_rr, n, equations)
+        ± 0.5f0 * flux_nonconservative_artiano_etal(u_ll, u_rr, aux_ll, aux_rr, n, equations)
+
+see [`Trixi.combine_conservative_and_nonconservative_fluxes`](@ref). It is therefore used as
+a single `volume_flux` instead of the tuple `(flux_etec, flux_nonconservative_artiano_etal)`,
+e.g., on GPUs. The gravity term is of the form "symmetric * jump", so its contributions to
+both sides differ only in their sign.
+"""
+@inline function flux_etec_artiano_etal(u_ll, u_rr, aux_ll, aux_rr,
+                                        normal_direction::AbstractVector,
+                                        equations::CompressibleEulerPotentialTemperatureEquations2D)
+    # Unpack left and right state
+    rho_theta_ll = u_ll[4]
+    rho_theta_rr = u_rr[4]
+    phi_ll = aux_ll[1]
+    phi_rr = aux_rr[1]
+    rho_ll, v1_ll, v2_ll, p_ll = cons2prim(u_ll, aux_ll, equations)
+    rho_rr, v1_rr, v2_rr, p_rr = cons2prim(u_rr, aux_rr, equations)
+    v_dot_n_ll = v1_ll * normal_direction[1] + v2_ll * normal_direction[2]
+    v_dot_n_rr = v1_rr * normal_direction[1] + v2_rr * normal_direction[2]
+
+    gammamean = stolarsky_mean(rho_theta_ll, rho_theta_rr, equations.gamma)
+    v1_avg = 0.5f0 * (v1_ll + v1_rr)
+    v2_avg = 0.5f0 * (v2_ll + v2_rr)
+    p_avg = 0.5f0 * (p_ll + p_rr)
+
+    # Conservative part, cf. `flux_etec`
+    f4 = gammamean * 0.5f0 * (v_dot_n_ll + v_dot_n_rr)
+    f1 = f4 * ln_mean(rho_ll / rho_theta_ll, rho_rr / rho_theta_rr)
+    f2 = f1 * v1_avg + p_avg * normal_direction[1]
+    f3 = f1 * v2_avg + p_avg * normal_direction[2]
+
+    # Nonconservative part, cf. `flux_nonconservative_artiano_etal`, scaled by 0.5
+    rho_avg = stolarsky_mean(rho_ll, rho_rr, equations.gamma)
+    gravity = 0.5f0 * rho_avg * (phi_rr - phi_ll)
+    g2 = normal_direction[1] * gravity
+    g3 = normal_direction[2] * gravity
+
+    return SVector(f1, f2 + g2, f3 + g3, f4), SVector(f1, f2 - g2, f3 - g3, f4)
+end
+
+@inline Trixi.combine_conservative_and_nonconservative_fluxes(::typeof(flux_etec_artiano_etal), ::CompressibleEulerPotentialTemperatureEquations2D) = Trixi.True()
 
 @inline function prim2cons(prim, aux,
                            equations::CompressibleEulerPotentialTemperatureEquations2D)
