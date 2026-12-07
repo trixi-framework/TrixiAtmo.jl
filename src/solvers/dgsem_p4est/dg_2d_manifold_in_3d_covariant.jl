@@ -141,8 +141,8 @@ Base.@propagate_inbounds function Trixi.flux_differencing_kernel!(du, u, element
                                                                   dg::DGSEM,
                                                                   cache, alpha = true)
     function symmetric_pair(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
-        flux = volume_flux(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
-        return flux, flux
+        flux_ = volume_flux(u_ll, u_rr, aux_ll, aux_rr, orientation, equations)
+        return flux_, flux_
     end
     return covariant_flux_differencing_pairs!(du, u, element, equations, symmetric_pair,
                                               (1, 2), dg, cache, alpha)
@@ -314,8 +314,8 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
                                                   equations)
     flux_primary = covariant_dgsem_interface_flux(u_ll, u_rr_transformed_to_ll,
                                                   aux_vars_ll, primary_direction_index,
-                                                  equations, surface_flux,
-                                                  nonconservative_terms)
+                                                  nonconservative_terms, equations,
+                                                  surface_flux)
 
     # Compute flux in the secondary element's coordinate system
     u_ll_global = contravariant2global(u_ll, aux_vars_ll, equations)
@@ -324,8 +324,8 @@ Base.@propagate_inbounds function Trixi.calc_interface_flux!(surface_flux_values
     flux_secondary = covariant_dgsem_interface_flux(u_rr, u_ll_transformed_to_rr,
                                                     aux_vars_rr,
                                                     secondary_direction_index,
-                                                    equations, surface_flux,
-                                                    nonconservative_terms)
+                                                    nonconservative_terms, equations,
+                                                    surface_flux)
 
     # Update the surface flux values on both sides of the interface
     for v in eachvariable(equations)
@@ -338,8 +338,7 @@ end
 
 # The combined flux takes the outward reference normal in the receiving element's basis.
 @inline function covariant_dgsem_interface_flux(u_own, u_other, aux, direction,
-                                                equations,
-                                                surface_flux, ::True)
+                                                ::True, equations, surface_flux)
     outward = isodd(direction) ? -one(eltype(u_own)) : one(eltype(u_own))
     normal = direction <= 2 ? SVector(outward, zero(outward)) :
              SVector(zero(outward), outward)
@@ -348,8 +347,7 @@ end
 end
 
 @inline function covariant_dgsem_interface_flux(u_own, u_other, aux, direction,
-                                                equations,
-                                                surface_flux, ::False)
+                                                ::False, equations, surface_flux)
     orientation = (direction + 1) >> 1
     if isodd(direction)
         return -surface_flux(u_other, u_own, aux, aux, orientation, equations)

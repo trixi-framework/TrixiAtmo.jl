@@ -60,9 +60,9 @@ end
         u_i, aux_i = u_local[i], aux_local[i]
         for j in (i + 1):last(nodes)
             # The dense cache stores half the skew difference.
-            direction = SVector(ntuple(d -> 2 * Qrst_skew[d][i, j], Val(NDIMS)))
+            normal_direction = SVector(ntuple(d -> 2 * Qrst_skew[d][i, j], Val(NDIMS)))
             flux_i, flux_j = volume_flux(u_i, u_local[j], aux_i, aux_local[j],
-                                         direction, equations)
+                                         normal_direction, equations)
             du_local[i] += flux_i
             du_local[j] -= flux_j
         end

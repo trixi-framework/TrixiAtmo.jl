@@ -117,8 +117,8 @@ function calc_interface_flux_covariant!(cache, surface_integral, mesh,
         uM = u_face_values[idM]
         auxM = aux_face_values[idM]
 
-        # compute flux if node is not a boundary node
-        if idM != idP
+        # Conservative fluxes also use the interior state on physical boundary faces.
+        if nonconservative_terms isa False || idM != idP
             uP = u_face_values[idP]
             auxP = aux_face_values[idP]
 
@@ -131,8 +131,8 @@ function calc_interface_flux_covariant!(cache, surface_integral, mesh,
             ref_index = mod(face_node_index - 1, Nfq) + 1
             normal = SVector{NDIMS}(getindex.(nrstJ, ref_index))
 
-            flux = surface_flux(uM, uP_transformed_to_M, auxM, auxM, normal, equations)
-            flux_face_values[idM] = nonconservative_terms isa True ? first(flux) : flux
+            flux_ = surface_flux(uM, uP_transformed_to_M, auxM, auxM, normal, equations)
+            flux_face_values[idM] = nonconservative_terms isa True ? first(flux_) : flux_
         end
     end
 
