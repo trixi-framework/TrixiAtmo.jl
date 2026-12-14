@@ -25,6 +25,8 @@ for human readability.
   `Makie.contourf!` create filled contour plots of its variables, e.g., of the surface
   pressure of the baroclinic instability, optionally together with the boundaries of the
   elements (`plot_mesh = true`) ([#266]).
+- `JacobianVerticalTwoSided` supports uniformly refined meshes, e.g., a
+  `P4estMeshCubedSphereTopography` with `initial_refinement_level > 0`.
 
 #### Changed
 

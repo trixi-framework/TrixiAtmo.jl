@@ -217,9 +217,13 @@ function column_weight_callback(p8est_ptr::Ptr{p8est_t},
     P4EST_MAXLEVEL = 30
     quad_len = 1 << (P4EST_MAXLEVEL - quad.level)
     P4EST_LAST_OFFSET = 1 << P4EST_MAXLEVEL
-    is_absolute_top_element = (quad.z + quad_len == P4EST_LAST_OFFSET)
+    # The last quadrant of the top tree is the last quadrant of the column of trees in the
+    # order of p4est, also for refined trees
+    is_last_quadrant = (quad.x + quad_len == P4EST_LAST_OFFSET &&
+                        quad.y + quad_len == P4EST_LAST_OFFSET &&
+                        quad.z + quad_len == P4EST_LAST_OFFSET)
 
-    if is_top_tree && is_absolute_top_element
+    if is_top_tree && is_last_quadrant
         return Cint(1)
     else
         return Cint(0)

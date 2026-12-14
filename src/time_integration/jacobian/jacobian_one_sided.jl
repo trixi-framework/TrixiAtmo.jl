@@ -258,8 +258,8 @@ function create_cache_jacobian(jacobian::JacobianVerticalOneSided, semi, u_ode)
     # The metric terms are computed on the CPU and moved to the storage type of the
     # semidiscretization
     storage = Trixi.storage_type(cache.elements)
-    check_vertical_ordering(nlayers_, semi)
-    index_maps = compute_element_index_maps(nlayers_, solver, cache)
+    index_maps = compute_element_index_maps(nlayers_, mesh, solver, cache)
+    check_vertical_ordering(nlayers_, semi, index_maps...)
     horizontal_index_of_element = Adapt.adapt(storage, index_maps[1])
     vertical_index_of_element = Adapt.adapt(storage, index_maps[2])
     vertical_direction_and_norm = Adapt.adapt(storage,
