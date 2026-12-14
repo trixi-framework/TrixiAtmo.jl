@@ -17,17 +17,19 @@
 # `[column, v, node, layer]`, with the variables `1 => rho`, `2 => rho_w` (vertical
 # momentum), and `3 => rho_theta`, via `cons2hevi` and `hevi2cons` of the equations (see
 # `jacobian_3d_gpu.jl`), where the right-hand side and the solution are transformed at the
-# state `u`. The kernels launch one thread per node `(i, j, k, element)`.
+# state `u`. The kernels launch one thread per node, whose last node index is the one of
+# the vertical reference coordinate.
 
 # Check whether the arrays in `jacobian` have the axes we assume they must have in the copy
 # kernels between Trixi.jl's layout and the columns.
-function check_axes_element_layout(jacobian, solver, cache)
+function check_axes_element_layout(jacobian, mesh, solver, cache)
     (; vertical_direction_and_norm, horizontal_index_of_element,
     vertical_index_of_element) = jacobian
     nodes = eachnode(solver)
     elements = eachelement(solver, cache)
     Trixi.check_axes(vertical_direction_and_norm,
-                     (Base.OneTo(4), nodes, nodes, nodes, elements))
+                     (Base.OneTo(ndims(mesh) + 1), ntuple(_ -> nodes, ndims(mesh))...,
+                      elements))
     Trixi.check_axes(horizontal_index_of_element, (elements,))
     Trixi.check_axes(vertical_index_of_element, (elements,))
     check_axes_columns(jacobian)
@@ -40,7 +42,7 @@ function state2columns!(backend::Backend, u_vertical, u, jacobian, semi)
     # Explicit bounds check, which allows us to assume inbounds access in the kernel
     @boundscheck begin
         Trixi.check_axes(u, mesh, equations, solver, cache)
-        check_axes_element_layout(jacobian, solver, cache)
+        check_axes_element_layout(jacobian, mesh, solver, cache)
         Trixi.check_axes(u_vertical, axes(jacobian.u_vertical))
     end
     (; vertical_direction_and_norm, horizontal_index_of_element,
@@ -59,15 +61,14 @@ end
                                                        @Const(vertical_index_of_element),
                                                        nnodes_, equations,
                                                        solver)
-    i, j, k, element = @index(Global, NTuple)
-    column, layer = get_column_and_layer(horizontal_index_of_element,
-                                         vertical_index_of_element, nnodes_, i, j,
-                                         element)
-    vertical_direction = get_vertical_direction(vertical_direction_and_norm,
-                                                i, j, k, element)
-    u_node = get_node_vars(u, equations, solver, i, j, k, element)
+    indices = @index(Global, NTuple)
+    column, node, layer = get_column_node_and_layer(horizontal_index_of_element,
+                                                    vertical_index_of_element, nnodes_,
+                                                    indices...)
+    vertical_direction = get_vertical_direction(vertical_direction_and_norm, indices...)
+    u_node = get_node_vars(u, equations, solver, indices...)
     set_column_node_vars!(u_vertical, cons2hevi(u_node, vertical_direction, equations),
-                          column, k, layer)
+                          column, node, layer)
 end
 
 # Copy the right-hand side `b` of the linear system, multiplied by the norm
@@ -78,7 +79,7 @@ function b2columns!(backend::Backend, u_vertical, b, u, jacobian, semi)
     @boundscheck begin
         Trixi.check_axes(b, mesh, equations, solver, cache)
         Trixi.check_axes(u, mesh, equations, solver, cache)
-        check_axes_element_layout(jacobian, solver, cache)
+        check_axes_element_layout(jacobian, mesh, solver, cache)
         Trixi.check_axes(u_vertical, axes(jacobian.u_vertical))
     end
     (; vertical_direction_and_norm, horizontal_index_of_element,
@@ -98,19 +99,18 @@ end
                                                    @Const(horizontal_index_of_element),
                                                    @Const(vertical_index_of_element),
                                                    nnodes_, equations, solver)
-    i, j, k, element = @index(Global, NTuple)
-    column, layer = get_column_and_layer(horizontal_index_of_element,
-                                         vertical_index_of_element, nnodes_, i, j,
-                                         element)
-    vertical_direction = get_vertical_direction(vertical_direction_and_norm,
-                                                i, j, k, element)
-    norm_Ja3 = get_vertical_norm(vertical_direction_and_norm, i, j, k, element)
-    b_node = get_node_vars(b, equations, solver, i, j, k, element)
-    u_node = get_node_vars(u, equations, solver, i, j, k, element)
+    indices = @index(Global, NTuple)
+    column, node, layer = get_column_node_and_layer(horizontal_index_of_element,
+                                                    vertical_index_of_element, nnodes_,
+                                                    indices...)
+    vertical_direction = get_vertical_direction(vertical_direction_and_norm, indices...)
+    vertical_norm = get_vertical_norm(vertical_direction_and_norm, indices...)
+    b_node = get_node_vars(b, equations, solver, indices...)
+    u_node = get_node_vars(u, equations, solver, indices...)
     set_column_node_vars!(u_vertical,
-                          norm_Ja3 *
+                          vertical_norm *
                           cons2hevi_b(b_node, u_node, vertical_direction, equations),
-                          column, k, layer)
+                          column, node, layer)
 end
 
 # Copy the solution of the linear system, divided by the norm `n`, from the
@@ -122,7 +122,7 @@ function columns2solution!(backend::Backend, b, u_vertical, u, jacobian, semi,
     @boundscheck begin
         Trixi.check_axes(b, mesh, equations, solver, cache)
         Trixi.check_axes(u, mesh, equations, solver, cache)
-        check_axes_element_layout(jacobian, solver, cache)
+        check_axes_element_layout(jacobian, mesh, solver, cache)
         Trixi.check_axes(u_vertical, axes(jacobian.u_vertical))
     end
     (; vertical_direction_and_norm, horizontal_index_of_element,
@@ -144,19 +144,19 @@ end
                                                           @Const(vertical_index_of_element),
                                                           nnodes_, gamma_dt,
                                                           equations, solver)
-    i, j, k, element = @index(Global, NTuple)
-    column, layer = get_column_and_layer(horizontal_index_of_element,
-                                         vertical_index_of_element, nnodes_, i, j,
-                                         element)
-    vertical_direction = get_vertical_direction(vertical_direction_and_norm,
-                                                i, j, k, element)
-    inv_norm_Ja3 = inv(get_vertical_norm(vertical_direction_and_norm, i, j, k, element))
-    x_vertical = inv_norm_Ja3 * get_column_node_vars(u_vertical, column, k, layer)
-    b_node = get_node_vars(b, equations, solver, i, j, k, element)
-    u_node = get_node_vars(u, equations, solver, i, j, k, element)
+    indices = @index(Global, NTuple)
+    column, node, layer = get_column_node_and_layer(horizontal_index_of_element,
+                                                    vertical_index_of_element, nnodes_,
+                                                    indices...)
+    vertical_direction = get_vertical_direction(vertical_direction_and_norm, indices...)
+    inv_vertical_norm = inv(get_vertical_norm(vertical_direction_and_norm, indices...))
+    x_vertical = inv_vertical_norm *
+                 get_column_node_vars(u_vertical, column, node, layer)
+    b_node = get_node_vars(b, equations, solver, indices...)
+    u_node = get_node_vars(u, equations, solver, indices...)
     set_node_vars!(b,
                    hevi2cons(x_vertical, b_node, u_node, vertical_direction, gamma_dt,
                              equations),
-                   equations, solver, i, j, k, element)
+                   equations, solver, indices...)
 end
 end # @muladd

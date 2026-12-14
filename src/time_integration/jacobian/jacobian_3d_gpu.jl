@@ -37,7 +37,7 @@ end
 # Potential temperature and derivative of the pressure `p = K rho_theta^gamma` with respect
 # to `rho_theta` of the unknowns `u_vertical_node` of the vertical Jacobian
 @inline function hevi_pressure_derivative(u_vertical_node,
-                                          equations::AbstractCompressibleEulerEquations{3})
+                                          equations::AbstractCompressibleEulerEquations)
     rho, _, rho_theta = u_vertical_node
     theta = rho_theta / rho
     dp_drho_theta = (equations.gamma * equations.K) * rho_theta^(equations.gamma - 1)
@@ -171,14 +171,14 @@ end
 end
 
 ###############################################################################
-# Column and layer of the node `(i, j, k)` of `element` in the arrays of the columns
-Base.@propagate_inbounds function get_column_and_layer(horizontal_index_of_element,
-                                                       vertical_index_of_element,
-                                                       nnodes_,
-                                                       i, j, element)
+# Column, node of the column, and layer of the node `(i, j, k)` of `element` in the arrays
+# of the columns
+Base.@propagate_inbounds function get_column_node_and_layer(horizontal_index_of_element,
+                                                            vertical_index_of_element,
+                                                            nnodes_, i, j, k, element)
     column = column_index(horizontal_index_of_element, nnodes_, i, j, element)
     layer = vertical_index_of_element[element]
-    return column, layer
+    return column, k, layer
 end
 
 # Unit contravariant direction `nu` of the vertical reference coordinate at the node

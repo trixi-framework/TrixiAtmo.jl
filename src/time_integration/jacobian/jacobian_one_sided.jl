@@ -18,7 +18,9 @@
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
 gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) on a
-[`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
+[`P4estMeshCubedSphereTopography`](@ref) and of the
+[`CompressibleEulerPotentialTemperatureEquations2D`](@ref) on a two-dimensional `P4estMesh`
+as for [`JacobianVerticalTwoSided`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
 time integration, including the nested Schur-complement solver with the one-sided
@@ -129,9 +131,14 @@ contributions of an element to the right-hand side of the condensed system of th
 below are added by a separate kernel, so that no atomic operations are needed.
 
 !!! note
-    The mesh must not be refined, since the elements of a column must be consecutive
-    with the lowest layer first. For parallel meshes, the columns must be kept on one rank
-    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)).
+    The mesh must be refined uniformly (`initial_refinement_level` in
+    [`P4estMeshCubedSphereTopography`](@ref) or `P4estMesh`), since the layers of the
+    columns must be conforming. For parallel meshes, the columns must be kept on one rank
+    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)). In 2D,
+    the trees of a column must be connected through their faces in the second reference
+    coordinate without rotation, from a boundary at the bottom to a boundary at the top,
+    as in a `P4estMesh` created from the number of trees per dimension, and the default
+    partition of such a mesh does not keep the columns on one rank.
 """
 struct JacobianVerticalOneSided{RealT <: Real}
     speed_of_sound::RealT
@@ -145,7 +152,7 @@ struct JacobianVerticalOneSidedCache{NLAYERS, NNODES, RealT <: Real, BackendType
                                      MatrixRealT <: DenseMatrix{RealT},
                                      ArrayRealT3 <: DenseArray{RealT, 3},
                                      ArrayRealT4 <: DenseArray{RealT, 4},
-                                     ArrayRealT5 <: DenseArray{RealT, 5},
+                                     NodeArrayRealT <: DenseArray{RealT},
                                      VectorInt <: DenseVector{Int},
                                      DerivativeMatrix <: AbstractMatrix{RealT}}
     ncolumns::Int
@@ -154,12 +161,14 @@ struct JacobianVerticalOneSidedCache{NLAYERS, NNODES, RealT <: Real, BackendType
     # volume terms are part of `derivative_hat`
     inv_boundary_weight::RealT
     backend::BackendType # `KernelAbstractions.Backend` of the arrays
-    # Unit contravariant direction `nu` of the vertical reference coordinate (slots 1:3)
-    # and norm `n = |Ja^3|` (slot 4), laid out `[slot, i, j, k, element]`
-    vertical_direction_and_norm::ArrayRealT5
+    # Unit contravariant direction `nu` of the vertical reference coordinate and norm `n`
+    # of its contravariant vector, see `compute_vertical_direction_and_norm`, laid out as
+    # the node coordinates of Trixi.jl with the slot instead of the coordinate first
+    vertical_direction_and_norm::NodeArrayRealT
     # Metric factor `n / J`, `[column, node, layer]`
     metric_factor::ArrayRealT3
-    # Pointwise gravity `g (nu . r_hat)`, `[column, node, layer]`
+    # Pointwise gravity in the vertical direction, see `compute_gravity`,
+    # `[column, node, layer]`
     gravity::ArrayRealT3
     # Column and layer of every element to copy data to and from the columns
     horizontal_index_of_element::VectorInt
@@ -239,20 +248,16 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalOneSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquations3D)
+    if !(equations isa Union{CompressibleEulerPotentialTemperatureEquations3D,
+               CompressibleEulerPotentialTemperatureEquations2D})
         throw(ArgumentError("`JacobianVerticalOneSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquations3D`"))
+                            "`CompressibleEulerPotentialTemperatureEquations3D` or the " *
+                            "`CompressibleEulerPotentialTemperatureEquations2D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
     nelements_ = nelements(solver, cache)
-    # Compare the global numbers of elements and trees, since `nelements` is local to the
-    # MPI rank for parallel meshes
-    if Trixi.ncellsglobal(mesh) != Trixi.ntrees(mesh)
-        throw(ArgumentError("`JacobianVerticalOneSided` requires a mesh " *
-                            "without refinement"))
-    end
-    ncolumns = nnodes_^2 * nelements_ ÷ nlayers_
+    ncolumns = nnodes_^(ndims(mesh) - 1) * nelements_ ÷ nlayers_
     RealT = eltype(cache.elements.node_coordinates)
 
     # The metric terms are computed on the CPU and moved to the storage type of the
