@@ -99,6 +99,33 @@ end
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
+@testitem "Euler potential temperature 2D: elixir_potential_temperature_schaer_mountain with combined fluxes" setup=[
+    Setup,
+    EulerPotentialTemperature2D
+] tags=[:euler_potential_temperature_2d] begin
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
+                                 "elixir_potential_temperature_schaer_mountain.jl"),
+                        l2=[
+                            0.00010948264917453087,
+                            0.09903481134935169,
+                            0.09822804596320808,
+                            0.004246742748260301
+                        ],
+                        linf=[
+                            0.0017570540164735249,
+                            2.3792558995181707,
+                            2.354163023687955,
+                            0.0764797692902448
+                        ],
+                        tspan=(0.0, 360.0), cells_per_dimension=(20, 12),
+                        atol=1e-5,
+                        surface_flux=flux_lmars_combined,
+                        volume_flux=flux_etec_artiano_etal)
+    # Ensure that we do not have excessive memory allocations
+    # (e.g., from type instabilities)
+    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_well_balanced_curvilinear" setup=[
     Setup,
     EulerPotentialTemperature2D
@@ -223,4 +250,42 @@ end
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities)
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
+end
+
+@testitem "Euler potential temperature 2D: trixi_adapt converts MountainWaveSetup" setup=[
+    Setup
+] tags=[:euler_potential_temperature_2d] begin
+    setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01,
+                              z_damping_start = 13000, z_damping_end = 21000,
+                              x_damping_start = 20000, x_damping_end = 25000,
+                              damping_rate = 0.03)
+    setup_float32 = @inferred similar(setup, Float32)
+    @test setup_float32 isa MountainWaveSetup{Float32}
+    @test setup_float32.brunt_vaisala_frequency === 0.01f0
+    @test similar(setup_float32, Float64) isa MountainWaveSetup{Float64}
+
+    # The setup is converted as initial condition, source terms, and boundary value function
+    # of a Dirichlet boundary condition of a semidiscretization
+    equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004, c_v = 717,
+                                                                 gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    mesh = P4estMesh((4, 2), polydeg = 1, coordinates_min = (-25000.0, 0.0),
+                     coordinates_max = (25000.0, 21000.0), periodicity = false)
+    solver = DGSEM(polydeg = 2, surface_flux = (FluxLMARS(340), flux_zero),
+                   volume_integral = VolumeIntegralFluxDifferencing((flux_etec,
+                                                                     flux_nonconservative_artiano_etal)))
+    boundary_conditions = (; x_neg = BoundaryConditionDirichlet(setup),
+                           x_pos = BoundaryConditionDirichlet(setup),
+                           y_neg = boundary_condition_slip_wall,
+                           y_pos = boundary_condition_slip_wall)
+    semi = SemidiscretizationHyperbolic(mesh, equations, setup, solver,
+                                        source_terms = setup,
+                                        boundary_conditions = boundary_conditions,
+                                        aux_field = aux_field_gravity)
+    semi_float32 = trixi_adapt(semi; real_type = Float32)
+    @test semi_float32.initial_condition isa MountainWaveSetup{Float32}
+    @test semi_float32.source_terms isa MountainWaveSetup{Float32}
+    @test semi_float32.boundary_conditions.boundary_conditions.x_neg.boundary_value_function isa
+          MountainWaveSetup{Float32}
+    @test semi_float32.equations isa
+          CompressibleEulerPotentialTemperatureEquations2D{Float32}
 end

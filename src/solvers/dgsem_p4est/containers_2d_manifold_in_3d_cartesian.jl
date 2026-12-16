@@ -43,6 +43,14 @@ end
     return uEltype
 end
 
+function Adapt.parent_type(::Type{<:P4estElementContainerPtrArray{<:Any, RealT, <:Any,
+                                                                  <:Any, NDIMSP2}}) where {
+                                                                                           RealT,
+                                                                                           NDIMSP2
+                                                                                           }
+    return Array{RealT, NDIMSP2}
+end
+
 # Check whether the arrays in `elements` have the axes we assume they must have in the
 # inner loops of Trixi.jl and TrixiAtmo.jl. Note that the dimension of the ambient space
 # (three) differs from the dimension `NDIMS` of the manifold (two).

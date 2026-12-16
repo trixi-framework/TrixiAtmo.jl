@@ -52,7 +52,7 @@ else
 end
 using DataStructures: BinaryHeap, FasterForward
 using KernelAbstractions: KernelAbstractions, @kernel, @index, @Const, Backend, get_backend
-using StaticArrays: MVector
+using StaticArrays: MVector, MMatrix
 using Adapt: Adapt
 using Trixi: wrap_array, get_node_coords, get_contravariant_vector
 
@@ -67,6 +67,7 @@ include("solvers/solvers.jl")
 include("callbacks_step/callbacks_step.jl")
 include("callbacks_stage/callbacks_stage.jl")
 include("time_integration/time_integration.jl")
+include("visualization/visualization.jl")
 
 export CompressibleMoistEulerEquations2D,
        CompressibleRainyEulerEquations2D,
@@ -79,6 +80,7 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerMoistPotentialTemperatureEquations3D,
        KesslerMicrophysics,
        CompressibleEulerEnergyEquations2D,
+       CompressibleEulerTotalEnergyEquations2D,
        CompressibleEulerEnergyEquations3D,
        CompressibleEulerInternalEnergyEquations2D,
        CompressibleEulerVectorInvariantEquations3D
@@ -87,7 +89,7 @@ export GlobalCartesianCoordinates, GlobalSphericalCoordinates
 
 export NonlinearSolveDG
 
-export JacobianVerticalTwoSided
+export JacobianVerticalTwoSided, JacobianVerticalOneSided
 export SSPRW32, ROS2, ARK2, ARS232, ARS343
 
 export flux_chandrashekar, FluxLMARS
@@ -101,7 +103,8 @@ export flux_nonconservative_zeros, flux_nonconservative_ec,
        flux_ec_rain, flux_LMARS, flux_nonconservative_es, flux_conservative_es,
        flux_conservative_etec, flux_nonconservative_etec
 
-export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es
+export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es,
+       flux_etec_artiano_etal
 
 export source_terms_lagrange_multiplier, clean_solution_lagrange_multiplier!
 
@@ -149,5 +152,7 @@ export ndynamicvariables, nmoisturevariables, nturbulencevariables,
        eachdynamicvariable, eachmoisturevariable, eachturbulencevariable
 
 export examples_dir
+
+export PlotDataShell, LonLat
 
 end # module TrixiAtmo
