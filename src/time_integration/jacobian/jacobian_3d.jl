@@ -26,20 +26,6 @@ function nlayers(mesh::Trixi.P4estMesh{3})
     return Int(ctx.num_layers_per_column) * 2^refinement_level(mesh)
 end
 
-# Level of the refinement of all trees, which must be the same, since the layers of the
-# columns are conforming
-function refinement_level(mesh::Trixi.P4estMesh{3})
-    ncells = Trixi.ncellsglobal(mesh)
-    level = 0
-    while Trixi.ntrees(mesh) * 8^level < ncells
-        level += 1
-    end
-    if Trixi.ntrees(mesh) * 8^level != ncells
-        throw(ArgumentError("the vertical Jacobians require a uniformly refined mesh"))
-    end
-    return level
-end
-
 # Column and layer of every element, used to copy data between Trixi.jl's layout and the
 # columns. The indices are specific to the ordering of the trees of the
 # `P4estMeshCubedSphereTopography` (see `calc_tree_node_coordinates!` in
@@ -95,22 +81,10 @@ function check_vertical_ordering(nlayers_, semi, horizontal_index_of_element,
                                  vertical_index_of_element)
     (; solver, equations, cache) = semi
     nnodes_ = nnodes(solver)
-    nelements_ = nelements(solver, cache)
-    if nelements_ % nlayers_ != 0
-        throw(ArgumentError("the number of elements $nelements_ is not a multiple of " *
-                            "the number of layers $nlayers_"))
-    end
-    element_of_column_and_layer = zeros(Int, nelements_ ÷ nlayers_, nlayers_)
-    for element in eachelement(solver, cache)
-        column = horizontal_index_of_element[element]
-        layer = vertical_index_of_element[element]
-        if !(column in axes(element_of_column_and_layer, 1)) ||
-           element_of_column_and_layer[column, layer] != 0
-            throw(ArgumentError("the columns of elements must be complete, i.e., " *
-                                "kept together on one rank for parallel meshes"))
-        end
-        element_of_column_and_layer[column, layer] = element
-    end
+    element_of_column_and_layer = compute_element_of_column_and_layer(nlayers_, solver,
+                                                                      cache,
+                                                                      horizontal_index_of_element,
+                                                                      vertical_index_of_element)
     node_coordinates = Adapt.adapt(Array, cache.elements.node_coordinates)
     contravariant_vectors = Adapt.adapt(Array, cache.elements.contravariant_vectors)
     RealT = eltype(node_coordinates)

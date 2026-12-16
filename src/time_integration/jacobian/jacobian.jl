@@ -46,6 +46,45 @@ function solve_jacobian!(b_ode, ::Nothing, u_ode, semi, gamma_dt)
     return nothing
 end
 
+# Element of every column and layer, laid out `[column, layer]`, for the column and layer of
+# every element computed by `compute_element_index_maps`. Every column must have one element
+# in each layer on the MPI rank.
+function compute_element_of_column_and_layer(nlayers_, solver, cache,
+                                             horizontal_index_of_element,
+                                             vertical_index_of_element)
+    nelements_ = nelements(solver, cache)
+    if nelements_ % nlayers_ != 0
+        throw(ArgumentError("the number of elements $nelements_ is not a multiple of " *
+                            "the number of layers $nlayers_"))
+    end
+    element_of_column_and_layer = zeros(Int, nelements_ ÷ nlayers_, nlayers_)
+    for element in eachelement(solver, cache)
+        column = horizontal_index_of_element[element]
+        layer = vertical_index_of_element[element]
+        if !(column in axes(element_of_column_and_layer, 1)) ||
+           element_of_column_and_layer[column, layer] != 0
+            throw(ArgumentError("the columns of elements must be complete, i.e., " *
+                                "kept together on one rank for parallel meshes"))
+        end
+        element_of_column_and_layer[column, layer] = element
+    end
+    return element_of_column_and_layer
+end
+
+# Level of the refinement of all trees, which must be the same, since the layers of the
+# columns are conforming
+function refinement_level(mesh::Trixi.P4estMesh)
+    ncells = Trixi.ncellsglobal(mesh)
+    level = 0
+    while Trixi.ntrees(mesh) * 2^(ndims(mesh) * level) < ncells
+        level += 1
+    end
+    if Trixi.ntrees(mesh) * 2^(ndims(mesh) * level) != ncells
+        throw(ArgumentError("the vertical Jacobians require a uniformly refined mesh"))
+    end
+    return level
+end
+
 function nlayers(mesh::Trixi.AbstractMesh)
     throw(ArgumentError("the vertical Jacobians require a " *
                         "`P4estMeshCubedSphereTopography`"))
