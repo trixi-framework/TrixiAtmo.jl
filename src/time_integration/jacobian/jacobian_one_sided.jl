@@ -17,7 +17,10 @@
     JacobianVerticalOneSided(; c = 340)
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
-gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref) on a
+gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerEnergyEquations3D`](@ref), and the
+[`CompressibleEulerVectorInvariantEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
@@ -28,19 +31,21 @@ condensation (block-tridiagonal reduced system) of
   Horizontally-Explicit, Vertically-Implicit Schemes and Discontinuous Galerkin Methods
   [arXiv: 2610.15775](https://arxiv.org/abs/2610.15775)
 
-The approximate Jacobian is the same as the one of [`JacobianVerticalTwoSided`](@ref), see
-there for the approximations of the dissipation and the gravity, and it is passed in the
-same way, e.g., `Trixi.solve(ode, SSPRW32(); dt, jacobian = JacobianVerticalOneSided())`.
+The approximate Jacobian is the same as the one of [`JacobianVerticalTwoSided`](@ref),
+with the dissipation of the LMARS flux with the constant speed of sound `c` (see there for
+the approximations of the dissipation and the gravity and for the transformation of the
+variables of the other equations), and it is passed in the same way, e.g.,
+`Trixi.solve(ode, SSPRW32(); dt, jacobian = JacobianVerticalOneSided())`.
 Only the condensation of the linear systems differs, so both give the same solution up to
 round-off errors.
 
 ### Permutation
 The unknowns of a column are the density `rho`, the vertical momentum `rho_w`, i.e., the
 component of the momentum in the unit contravariant direction of the vertical reference
-coordinate, and the potential temperature density `rho_theta`. For a column of `nz`
-elements of polynomial degree `polydeg` (`M = polydeg + 1` LGL nodes), the unknowns are
-grouped into a *local* block per element and a *global* (edge) block shared by the whole
-column:
+coordinate, and the potential temperature density `rho_theta`. The horizontal components
+of the momentum are not part of the Jacobian. For a column of `nz` elements of polynomial
+degree `polydeg` (`M = polydeg + 1` LGL nodes), the unknowns are grouped into a *local*
+block per element and a *global* (edge) block shared by the whole column:
 
 * the `rho` DOFs `1, ..., M-1` of element 1, then
 * the `rho_theta` DOFs `1, ..., M-1` of element 1, then
@@ -75,15 +80,21 @@ Example for `nz = 4`, `polydeg = 5` (`M = 6`), in the permuted ordering above:
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠁⠀⠀⠥⠤⢜⣒⣒⠀⠀⠀⠀⠱⣦
 ```
 
-`A` (block-diagonal, one block per element) holds, for the nodes `1, ..., M-1`, the
-diagonals of `rho`, `rho_theta`, and `rho_w`, which are `I / gamma_dt` except for the first
-node, where the LMARS flux adds dissipation to `rho_theta` and `rho_w` at an interface
-between elements and to `rho_w` at the wall, the coupling (LGL derivative operator) of
-`rho` and `rho_theta` to `rho_w` (mass and potential temperature fluxes) and of `rho_w` to
-`rho_theta` (pressure gradient), the pointwise coupling of `rho_w` to `rho` (gravity), and,
-at the first node at an interface, the coupling of `rho` to `rho_theta` through the LMARS
-mass flux. At an interface, the derivative coupling of the first node to itself vanishes,
-since the central part of the LMARS flux cancels the boundary term of the derivative.
+`A` (block-diagonal, one block per element) consists, for the nodes `1, ..., M-1` of an
+element, of the blocks `A_ij` in the order of the local DOFs, `1 = rho`, `2 = rho_theta`,
+and `3 = rho_w` (unlike the edge DOFs, which are ordered `rho_M, rho_w_M, rho_theta_M`):
+- `A11`, `A22`, and `A33` are diagonal, `I / gamma_dt` except in the first node, where the
+  LMARS flux adds dissipation to `A22` and `A33` at an interface between elements and to
+  `A33` at the wall,
+- `A13` and `A23` couple `rho` and `rho_theta` to `rho_w` (LGL derivative of the mass and
+  potential temperature fluxes), and `A32` couples `rho_w` to `rho_theta` (pressure
+  gradient),
+- `A31` couples `rho_w` to `rho` pointwise (gravity),
+- `A12` is nonzero only in the first node at an interface (dissipation of the LMARS mass
+  flux), and `A21` vanishes.
+
+At an interface, the derivative coupling of the first node to itself vanishes, since the
+central part of the LMARS flux cancels the boundary term of the derivative.
 
 `B` connects the local DOFs to the edge `rho_w_M`/`rho_theta_M` of the same element (dense
 LGL coupling) and, through the LMARS flux at the lower interface, the first node of the
@@ -239,9 +250,15 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalOneSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquations3D)
+    if !(equations isa Union{CompressibleEulerPotentialTemperatureEquations3D,
+               CompressibleEulerMoistPotentialTemperatureEquations3D,
+               CompressibleEulerEnergyEquations3D,
+               CompressibleEulerVectorInvariantEquations3D})
         throw(ArgumentError("`JacobianVerticalOneSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquations3D`"))
+                            "`CompressibleEulerPotentialTemperatureEquations3D`, the " *
+                            "`CompressibleEulerMoistPotentialTemperatureEquations3D`, " *
+                            "the `CompressibleEulerEnergyEquations3D`, or the " *
+                            "`CompressibleEulerVectorInvariantEquations3D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
@@ -389,8 +406,9 @@ end
 # (`A13` and `A23`) and `factor_11_a32 = -1` (`A32`) in the lowest layer and by zero
 # otherwise.
 
-# Entry `(i, j)` of `A13` (`factor_11 = factor_11_a13`), of `A23` (multiplied by
-# `theta_j`), or of `A32` (`factor_11 = factor_11_a32`, multiplied by `dp_drho_theta_j`)
+# Entry `(i, j)` of `A13` (`factor_11 = factor_11_a13`), of `A23`
+# (`factor_11 = factor_11_a13`, multiplied by `theta_j`), or of `A32`
+# (`factor_11 = factor_11_a32`, multiplied by `dp_drho_theta_j`)
 @inline function derivative_entry(derivative_hat, metric_factor_i, factor_11, i, j)
     entry = metric_factor_i * derivative_hat[i, j]
     return ifelse((i == 1) & (j == 1), factor_11 * entry, entry)
@@ -514,8 +532,9 @@ Base.@propagate_inbounds function fill_jacobian_one_sided_per_element!(schur_ele
     end
 
     # Entries of `A` in the first node, with the dissipation of the LMARS flux at the lower
-    # interface or of the pressure at the wall. The state of the layer below is computed
-    # from `u_vertical`, since another thread fills that layer.
+    # interface or of the pressure at the wall. The potential temperature and
+    # `dp/d(rho_theta)` of the layer below are computed from `u_vertical`, since another
+    # thread fills that layer.
     if layer == 1
         a12_1 = zero_
         inv_a22_1 = gamma_dt
@@ -681,10 +700,11 @@ end
 # eliminated with the local Schur complements `schur_element`, to the block-tridiagonal
 # matrix `schur_diagonal`, `schur_lower`, `schur_upper`
 
-# Solve `A_e x = b` with the local Schur complement `S_e` for the right-hand sides `b` in
-# the columns `r` of `x_rho_theta[:, r]` and `x_rho_w[:, r]` (a vector is a single column),
-# which are solved together so that the entries of `A_e` and `S_e` are loaded once. With
-# the blocks `A_ij` of `A_e`, `x` follows from
+# Solve `A_e x = b` for the block `A_e` of `A` of element `layer` with its local Schur
+# complement `S_e` for the right-hand sides `b` in the columns `r` of `x_rho_theta[:, r]`
+# and `x_rho_w[:, r]` (a vector is a single column), which are solved together so that the
+# entries of `A_e` and `S_e` are loaded once. With the blocks `A_ij` of `A_e` (see the
+# docstring of `JacobianVerticalOneSided`), `x` follows from
 #   S_e x_rho_w = b_rho_w - A31 A11^{-1} b_rho
 #                 - (A32 - A31 A11^{-1} A12) A22^{-1} b_rho_theta,
 #   x_rho_theta = A22^{-1} (b_rho_theta - A23 x_rho_w).
@@ -822,7 +842,9 @@ Base.@propagate_inbounds function schur_complement_boundary_one_sided_per_elemen
     dp_drho_theta_M = dp_drho_theta[column, NNODES, layer]
     zero_ = zero(eltype(x_rho_w))
 
-    # Columns of `B` of `rho_w_M` (`r = 1`) and `rho_theta_M` (`r = 2`) of this element
+    # Columns of `B` of `rho_w_M` (`r = 1`) and `rho_theta_M` (`r = 2`) of this element,
+    # where `A13[:, M]` denotes the column of the node `M` of the LGL derivative coupling of
+    # `A13`, extended to all nodes of the element (and similarly for `A23` and `A32`)
     for i in 1:(NNODES - 1)
         derivative_iM = metric_factor[column, i, layer] * derivative_hat[i, NNODES]
         # `b_rho = A13[:, M]`, `b_rho_theta = A23[:, M]`, and `b_rho_w = 0`
@@ -1077,7 +1099,7 @@ Base.@propagate_inbounds function ldiv_block_per_column!(b, lu_inv_diagonal, lu_
         b[column, offset + 3] = v[2]
     end
 
-    # `u` from the first row of the diagonal blocks
+    # `u` from the first row of each block row
     for layer in 1:NLAYERS
         offset = 3 * (layer - 1)
         u = b[column, offset + 1] -
