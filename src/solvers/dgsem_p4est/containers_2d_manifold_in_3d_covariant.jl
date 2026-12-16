@@ -41,6 +41,14 @@ end
     return uEltype
 end
 
+function Adapt.parent_type(::Type{<:P4estElementContainerCovariant{<:Any, RealT, <:Any,
+                                                                   NDIMSP2}}) where {
+                                                                                     RealT,
+                                                                                     NDIMSP2
+                                                                                     }
+    return Array{RealT, NDIMSP2}
+end
+
 # Check whether the arrays in `elements` have the axes we assume they must have in the
 # inner loops of Trixi.jl and TrixiAtmo.jl. Since most of the geometric information of
 # the covariant form is stored in `cache.auxiliary_variables` instead of `elements`
