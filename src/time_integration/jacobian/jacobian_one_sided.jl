@@ -75,15 +75,20 @@ Example for `nz = 4`, `polydeg = 5` (`M = 6`), in the permuted ordering above:
 ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠁⠀⠀⠥⠤⢜⣒⣒⠀⠀⠀⠀⠱⣦
 ```
 
-`A` (block-diagonal, one block per element) holds, for the nodes `1, ..., M-1`, the
-diagonals of `rho`, `rho_theta`, and `rho_w`, which are `I / gamma_dt` except for the first
-node, where the LMARS flux adds dissipation to `rho_theta` and `rho_w` at an interface
-between elements and to `rho_w` at the wall, the coupling (LGL derivative operator) of
-`rho` and `rho_theta` to `rho_w` (mass and potential temperature fluxes) and of `rho_w` to
-`rho_theta` (pressure gradient), the pointwise coupling of `rho_w` to `rho` (gravity), and,
-at the first node at an interface, the coupling of `rho` to `rho_theta` through the LMARS
-mass flux. At an interface, the derivative coupling of the first node to itself vanishes,
-since the central part of the LMARS flux cancels the boundary term of the derivative.
+`A` (block-diagonal, one block per element) consists, for the nodes `1, ..., M-1` of an
+element, of the blocks `A_ij` in the order of the local DOFs, `1 = rho`, `2 = rho_theta`,
+and `3 = rho_w` (unlike the edge DOFs, which are ordered `rho_M, rho_w_M, rho_theta_M`):
+- `A11`, `A22`, and `A33` are diagonal, `I / gamma_dt` except in the first node, where the
+  LMARS flux adds dissipation to `A22` and `A33` at an interface between elements and to
+  `A33` at the wall,
+- `A13` and `A23` couple `rho` and `rho_theta` to `rho_w` (LGL derivative of the mass and
+  potential temperature fluxes), and `A32` couples `rho_w` to `rho_theta` (pressure
+  gradient),
+- `A31` couples `rho_w` to `rho` pointwise (gravity),
+- `A12` is nonzero only in the first node at an interface (dissipation of the LMARS mass
+  flux), and `A21` vanishes.
+At an interface, the derivative coupling of the first node to itself vanishes, since the
+central part of the LMARS flux cancels the boundary term of the derivative.
 
 `B` connects the local DOFs to the edge `rho_w_M`/`rho_theta_M` of the same element (dense
 LGL coupling) and, through the LMARS flux at the lower interface, the first node of the
