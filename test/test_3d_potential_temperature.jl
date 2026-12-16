@@ -218,7 +218,8 @@ end
                                                                      20.0)
 
     # Both condensations give the same solution, also with more layers, with a single layer,
-    # with another polynomial degree, and with `Float32`
+    # with another polynomial degree, with `Float32`, on a refined mesh, and for the other
+    # equations
     function test_same_solution(semi, u_ode, t)
         RealT = eltype(u_ode)
         gamma_dt = convert(RealT, 20)
@@ -240,20 +241,35 @@ end
             # Compare the variables separately, since they have very different magnitudes.
             # The condensations differ only in the order of the operations, so the
             # solutions agree up to round-off errors.
-            for v in 1:5
+            for v in eachvariable(semi.equations)
                 @test isapprox(view(x1, v, ..), view(x2, v, ..), rtol = 1000 * eps(RealT))
             end
         end
         return nothing
     end
-    for kwargs in ((; trees_per_cube_face = (2, 4), polydeg = 3),
-                   (; trees_per_cube_face = (2, 1)),
-                   (; trees_per_cube_face = (2, 4), polydeg = 3, real_type = Float32))
-        trixi_include(@__MODULE__,
-                      joinpath(EXAMPLES_DIR, "global_circulation",
-                               "elixir_potential_temperature_baroclinic_instability.jl");
-                      sol = nothing, kwargs...)
-        test_same_solution(semi, ode.u0, first(ode.tspan))
+    elixir_dry = joinpath(EXAMPLES_DIR, "global_circulation",
+                          "elixir_potential_temperature_baroclinic_instability.jl")
+    for (elixir, kwargs) in ((elixir_dry, (; trees_per_cube_face = (2, 4), polydeg = 3)),
+                             (elixir_dry, (; trees_per_cube_face = (2, 1))),
+                             (elixir_dry,
+                              (; trees_per_cube_face = (1, 2),
+                               initial_refinement_level = 1)),
+                             (elixir_dry,
+                              (; trees_per_cube_face = (2, 4), polydeg = 3,
+                               real_type = Float32)),
+                             (joinpath(EXAMPLES_DIR, "global_circulation",
+                                       "elixir_energy_baroclinic_instability.jl"),
+                              (; trees_per_cube_face = (2, 4))),
+                             (joinpath(EXAMPLES_DIR, "global_circulation",
+                                       "elixir_vector_invariant_baroclinic_instability.jl"),
+                              (; trees_per_cube_face = (2, 4))),
+                             (joinpath(examples_dir(), "euler", "precipitation",
+                                       "global_circulation",
+                                       "elixir_potential_temperature_kessler_baroclinic_instability.jl"),
+                              (; trees_per_cube_face = (2, 4))))
+        trixi_include(@__MODULE__, elixir; sol = nothing, kwargs...)
+        # Call through `invokelatest` since the source terms of the elixir were just eval'ed
+        Base.invokelatest(test_same_solution, semi, ode.u0, first(ode.tspan))
     end
 end
 
@@ -303,7 +319,7 @@ end
         Trixi.iterate_p4est(mesh.p4est, lambda; iter_volume_c = iter_volume_c)
         return nothing
     end
-    function create_cache_jacobian_on(mesh)
+    function create_cache_jacobian_on(mesh, jacobian)
         semi_ = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                              source_terms = source_terms_coriolis,
                                              boundary_conditions = boundary_conditions,
@@ -318,7 +334,9 @@ end
     mark_cells!(mesh, lambda)
     Trixi.refine!(mesh)
     @test Trixi.ncells(mesh) == ncells_uniform + 7
-    @test_throws ArgumentError create_cache_jacobian_on(mesh)
+    for jacobian_ in (jacobian, JacobianVerticalOneSided(c = 340))
+        @test_throws ArgumentError create_cache_jacobian_on(mesh, jacobian_)
+    end
     # Additionally one coarsened tree: the number of elements is that of a uniform
     # refinement, but the elements have different levels
     trees = Trixi.unsafe_wrap_sc(Trixi.p8est_tree_t, mesh.p4est.trees)
@@ -328,7 +346,9 @@ end
     mark_cells!(mesh, lambda)
     Trixi.coarsen!(mesh)
     @test Trixi.ncells(mesh) == ncells_uniform
-    @test_throws ArgumentError create_cache_jacobian_on(mesh)
+    for jacobian_ in (jacobian, JacobianVerticalOneSided(c = 340))
+        @test_throws ArgumentError create_cache_jacobian_on(mesh, jacobian_)
+    end
 end
 
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[
