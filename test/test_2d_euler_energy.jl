@@ -25,29 +25,28 @@ end
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@testitem "Euler energy 2D: elixir_potential_temperature_inertia_gravity_waves_hevi with CompressibleEulerEnergyEquations2D" setup=[
+@testitem "Euler energy 2D: elixir_potential_temperature_inertia_gravity_waves with CompressibleEulerEnergyEquations2D" setup=[
     Setup,
     EulerEnergy2D
 ] tags=[:euler_energy_2d] begin
     # The vertical Jacobian of the potential temperature formulation, transformed to the
     # variables of the energy formulation
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
-                                 "elixir_potential_temperature_inertia_gravity_waves_hevi.jl"),
+                                 "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         equations=CompressibleEulerEnergyEquations2D(c_p = 1004, c_v = 717,
-                                                                     gravity = 9.81),
-                        surface_flux=(FluxLMARS(340), flux_zero),
+                                                                     gravity = EARTH_GRAVITATIONAL_ACCELERATION),
                         volume_flux=(flux_ranocha, flux_nonconservative_isothermal),
                         l2=[
-                            1.150744257818186e-5,
-                            0.0002301812087567668,
-                            3.38482130895628e-5,
-                            2.065039745549723
+                            2.3765005094529005e-7,
+                            6.178860800062083e-6,
+                            3.3775226610599535e-5,
+                            0.04375701372130375
                         ],
                         linf=[
-                            2.548641378008476e-5,
-                            0.0005362837422033806,
-                            0.0003367726386634371,
-                            4.618074956233613
+                            1.233000302303111e-6,
+                            6.048700926442052e-5,
+                            0.00033424654580007924,
+                            0.2719439000065904
                         ],
                         tspan=(0.0, 10.0))
     # Ensure that we do not have excessive memory allocations

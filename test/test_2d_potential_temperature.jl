@@ -9,41 +9,17 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            5.360162314066379e-7,
-                            0.00013097436752903342,
-                            7.172813096420895e-5,
-                            3.560199562542724e-5
+                            5.368255311203668e-7,
+                            0.00013168228505753253,
+                            6.980897695308166e-5,
+                            3.700138344836658e-5
                         ],
                         linf=[
-                            3.7348732354614e-6,
-                            0.0005402594042358544,
-                            0.00023237719913361634,
-                            0.00015331821185782246
-                        ], tspan=(0.0, 1800.0), atol=1e-5)
-    # Ensure that we do not have excessive memory allocations
-    # (e.g., from type instabilities)
-    @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
-end
-
-@testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves_hevi" setup=[
-    Setup,
-    EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d] begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
-                                 "elixir_potential_temperature_inertia_gravity_waves_hevi.jl"),
-                        l2=[
-                            1.1507443525698509e-5,
-                            0.00023018123716366377,
-                            3.384831279227816e-5,
-                            0.0008543687796565959
-                        ],
-                        linf=[
-                            2.5486437857491495e-5,
-                            0.0005362829459265583,
-                            0.0003367903688133879,
-                            0.0018747877171563232
-                        ],
-                        tspan=(0.0, 10.0))
+                            3.7341484527830815e-6,
+                            0.0005486986388518744,
+                            0.00022641114986136527,
+                            0.00014530934413414798
+                        ], tspan=(0.0, 1800.0))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
     # timer section "main loop", so the first call outside of it creates new timer
@@ -92,29 +68,29 @@ end
     end
 end
 
-@testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves_hevi refined" setup=[
+@testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves refined" setup=[
     Setup,
     EulerPotentialTemperature2D
 ] tags=[:euler_potential_temperature_2d] begin
     # The same mesh as `cells_per_dimension = (30, 6)`, with one level of refinement of
     # (15, 3) trees
-    mesh_refined = P4estMesh((15, 3), polydeg = 3,
+    mesh_refined = P4estMesh((15, 3), polydeg = 1,
                              coordinates_min = (0.0, 0.0),
                              coordinates_max = (300_000.0, 10_000.0),
                              periodicity = (true, false), initial_refinement_level = 1)
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
-                                 "elixir_potential_temperature_inertia_gravity_waves_hevi.jl"),
+                                 "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            7.296533747614371e-7,
-                            1.5094892669308755e-5,
-                            3.385036884678868e-5,
-                            5.630607463853735e-5
+                            7.286216582070331e-7,
+                            1.5072472257446273e-5,
+                            3.380399795652459e-5,
+                            5.621541765449051e-5
                         ],
                         linf=[
-                            2.381650125338197e-6,
-                            7.756403267578094e-5,
-                            0.0003366464035867652,
-                            0.0002856272885196631
+                            2.3767071875013812e-6,
+                            7.741581074327542e-5,
+                            0.0003361813741172398,
+                            0.0002848320504540425
                         ],
                         tspan=(0.0, 10.0), mesh=mesh_refined)
     # Two layers of elements per layer of trees
@@ -125,7 +101,7 @@ end
     errors_refined = analysis_callback(sol)
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "buoyancy",
-                           "elixir_potential_temperature_inertia_gravity_waves_hevi.jl"),
+                           "elixir_potential_temperature_inertia_gravity_waves.jl"),
                   tspan = (0.0, 10.0), cells_per_dimension = (30, 6))
     errors = analysis_callback(sol)
     @test isapprox(errors_refined.l2, errors.l2, rtol = 1e-8)
@@ -166,27 +142,29 @@ end
     @test_throws ArgumentError create_cache_jacobian_on(mesh_refined)
 end
 
-@testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves_hevi JacobianVerticalOneSided" setup=[
+@testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves JacobianVerticalOneSided" setup=[
     Setup,
     EulerPotentialTemperature2D
 ] tags=[:euler_potential_temperature_2d] begin
     # The same reference values as with `JacobianVerticalTwoSided`, since both condensations
-    # give the same solution up to round-off errors
+    # give the same solution up to round-off errors, with the speed of sound of the elixir
+    cs = sqrt(1004 / 717 * (1004 - 717) * 250)
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
-                                 "elixir_potential_temperature_inertia_gravity_waves_hevi.jl"),
+                                 "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            1.1507443525698509e-5,
-                            0.00023018123716366377,
-                            3.384831279227816e-5,
-                            0.0008543687796565959
+                            5.368255311203668e-7,
+                            0.00013168228505753253,
+                            6.980897695308166e-5,
+                            3.700138344836658e-5
                         ],
                         linf=[
-                            2.5486437857491495e-5,
-                            0.0005362829459265583,
-                            0.0003367903688133879,
-                            0.0018747877171563232
+                            3.7341484527830815e-6,
+                            0.0005486986388518744,
+                            0.00022641114986136527,
+                            0.00014530934413414798
                         ],
-                        tspan=(0.0, 10.0), jacobian=JacobianVerticalOneSided(c = 340))
+                        tspan=(0.0, 1800.0),
+                        jacobian=JacobianVerticalOneSided(c = cs))
 
     # Both condensations give the same solution, also with more layers, with a single layer,
     # with another polynomial degree, and on a refined mesh
@@ -209,7 +187,7 @@ end
             x1 = Trixi.wrap_array(x_one_sided, semi)
             x2 = Trixi.wrap_array(x_two_sided, semi)
             # Compare the variables separately, since they have very different magnitudes
-            for v in 1:4
+            for v in eachvariable(semi.equations)
                 @test isapprox(view(x1, v, ..), view(x2, v, ..), rtol = 1000 * eps(RealT))
             end
         end
@@ -225,7 +203,7 @@ end
                    (; mesh = mesh_refined))
         trixi_include(@__MODULE__,
                       joinpath(EXAMPLES_DIR, "buoyancy",
-                               "elixir_potential_temperature_inertia_gravity_waves_hevi.jl");
+                               "elixir_potential_temperature_inertia_gravity_waves.jl");
                       sol = nothing, kwargs...)
         test_same_solution(semi, ode.u0, first(ode.tspan))
     end
