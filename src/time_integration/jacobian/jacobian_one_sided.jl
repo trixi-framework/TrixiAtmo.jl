@@ -28,9 +28,10 @@ condensation (block-tridiagonal reduced system) of
   Horizontally-Explicit, Vertically-Implicit Schemes and Discontinuous Galerkin Methods
   [arXiv: 2610.15775](https://arxiv.org/abs/2610.15775)
 
-The approximate Jacobian is the same as the one of [`JacobianVerticalTwoSided`](@ref), see
-there for the approximations of the dissipation and the gravity, and it is passed in the
-same way, e.g., `Trixi.solve(ode, SSPRW32(); dt, jacobian = JacobianVerticalOneSided())`.
+The approximate Jacobian is the same as the one of [`JacobianVerticalTwoSided`](@ref),
+with the dissipation of the LMARS flux with the constant `c` (see there for the approximations
+of the dissipation and the gravity, and it is passed in the same way, e.g.,
+`Trixi.solve(ode, SSPRW32(); dt, jacobian = JacobianVerticalOneSided())`.
 Only the condensation of the linear systems differs, so both give the same solution up to
 round-off errors.
 
