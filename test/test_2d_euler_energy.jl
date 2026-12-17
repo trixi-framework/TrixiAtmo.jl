@@ -5,7 +5,7 @@ end
 @testitem "Euler energy 2D: elixir_energy_inertia_gravity_waves" setup=[
     Setup,
     EulerEnergy2D
-] tags=[:euler_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_energy_inertia_gravity_waves.jl"),
                         l2=[
@@ -28,7 +28,7 @@ end
 @testitem "Euler energy 2D: elixir_potential_temperature_inertia_gravity_waves with CompressibleEulerEnergyEquations2D" setup=[
     Setup,
     EulerEnergy2D
-] tags=[:euler_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     # The vertical Jacobian of the potential temperature formulation, transformed to the
     # variables of the energy formulation
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
@@ -65,7 +65,7 @@ end
 @testitem "Euler energy 2D: elixir_covariant_energy_inertia_gravity_waves" setup=[
     Setup,
     EulerEnergy2D
-] tags=[:euler_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_covariant_energy_inertia_gravity_waves.jl"),
                         l2=[

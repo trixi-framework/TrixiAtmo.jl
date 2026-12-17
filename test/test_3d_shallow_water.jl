@@ -5,7 +5,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_correction" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_unsteady_solid_body_rotation_ec_correction.jl"),
                         l2=[
@@ -33,7 +33,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_projection" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_unsteady_solid_body_rotation_ec_projection.jl"),
                         l2=[
@@ -61,7 +61,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_unsteady_solid_body_rotation_ec_projection (ES)" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_unsteady_solid_body_rotation_ec_projection.jl"),
                         l2=[
@@ -92,7 +92,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_well_balanced" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_well_balanced.jl"),
                         l2=[0.0, 0.0, 0.0, 0.0, 0.0],
@@ -106,7 +106,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_geostrophic_balance (naive)" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_geostrophic_balance.jl"),
                         l2=[0.27676841776660904,
@@ -132,7 +132,7 @@ end
 @testitem "Shallow water 3D Cartesian: elixir_isolated_mountain" setup=[
     Setup,
     ShallowWaterCartesian3D
-] tags=[:shallow_water_3d, :upstream] begin
+] tags=[:shallow_water, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_isolated_mountain.jl"),
                         l2=[

@@ -5,7 +5,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -31,7 +31,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with flux_ec" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -58,7 +58,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with flux_tec" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -85,7 +85,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_taylor_green_vortex with FluxLMARS/flux_tec" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_taylor_green_vortex.jl"),
                         l2=[
@@ -112,7 +112,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability.jl"),
                         l2=[
@@ -170,7 +170,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability JacobianVerticalOneSided" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     # The same reference values as with `JacobianVerticalTwoSided`, since both condensations
     # give the same solution up to round-off errors
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
@@ -276,7 +276,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability refined" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability.jl"),
                         l2=[
@@ -354,7 +354,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Souza" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability.jl"),
                         l2=[
@@ -385,7 +385,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability FluxTurbo(flux_ec, flux_nonconservative_isothermal)" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
                            "elixir_potential_temperature_baroclinic_instability.jl"),
@@ -412,7 +412,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability Artiano" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability.jl"),
                         l2=[
@@ -443,7 +443,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability with combined fluxes" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
                            "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
@@ -481,7 +481,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability_turbo (Float32)" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
                         l2=Float32[0.0030434907,
@@ -519,7 +519,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_held_suarez" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_held_suarez.jl"),
                         l2=[
@@ -550,7 +550,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_vortex_shedding" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_vortex_shedding.jl"),
                         l2=[
@@ -581,7 +581,7 @@ end
 @testitem "Euler potential temperature 3D: elixir_potential_temperature_vortex_shedding with Sleve" setup=[
     Setup,
     EulerPotentialTemperature3D
-] tags=[:euler_potential_temperature_3d] begin
+] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
                                  "elixir_potential_temperature_vortex_shedding.jl"),
                         l2=[

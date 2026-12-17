@@ -5,7 +5,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
@@ -71,7 +71,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves refined" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d] begin
+] tags=[:euler_1d_2d] begin
     # The same mesh as `cells_per_dimension = (30, 6)`, with one level of refinement of
     # (15, 3) trees
     mesh_refined = P4estMesh((15, 3), polydeg = 1,
@@ -145,7 +145,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_inertia_gravity_waves JacobianVerticalOneSided" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d] begin
+] tags=[:euler_1d_2d] begin
     # The same reference values as with `JacobianVerticalTwoSided`, since both condensations
     # give the same solution up to round-off errors, with the speed of sound of the elixir
     cs = sqrt(1004 / 717 * (1004 - 717) * 250)
@@ -212,7 +212,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_linear_hydrostatic" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
                                  "elixir_potential_temperature_linear_hydrostatic.jl"),
                         l2=[
@@ -237,7 +237,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_linear_nonhydrostatic" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
                                  "elixir_potential_temperature_linear_nonhydrostatic.jl"),
                         l2=[
@@ -261,7 +261,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_schaer_mountain" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
                                  "elixir_potential_temperature_schaer_mountain.jl"),
                         l2=[
@@ -286,7 +286,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_schaer_mountain with combined fluxes" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
                                  "elixir_potential_temperature_schaer_mountain.jl"),
                         l2=[
@@ -313,7 +313,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_well_balanced_curvilinear" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_well_balanced_curvilinear.jl"),
                         l2=[
@@ -336,7 +336,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_well_balanced_curvilinear with isothermal/Souza fluxes" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_potential_temperature_well_balanced_curvilinear.jl"),
                         l2=[
@@ -361,7 +361,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_well_balanced_curvilinear with flux_lmars_es" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d] begin
+] tags=[:euler_1d_2d] begin
     # The combined surface flux `flux_lmars_es` uses its own specialization of the free-slip
     # boundary condition `boundary_condition_slip_wall`. The atmosphere stays at rest up to
     # round-off errors.
@@ -387,7 +387,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_robert_bubble" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_robert_bubble.jl"),
                         l2=[
@@ -412,7 +412,7 @@ end
 @testitem "Euler potential temperature 2D: elixir_potential_temperature_robert_bubble with flux_ec/flux_etec" setup=[
     Setup,
     EulerPotentialTemperature2D
-] tags=[:euler_potential_temperature_2d, :upstream] begin
+] tags=[:euler_1d_2d, :upstream] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_robert_bubble.jl"),
                         l2=[
@@ -438,7 +438,7 @@ end
 
 @testitem "Euler potential temperature 2D: trixi_adapt converts MountainWaveSetup" setup=[
     Setup
-] tags=[:euler_potential_temperature_2d] begin
+] tags=[:euler_1d_2d] begin
     setup = MountainWaveSetup(theta_0 = 280, u0 = 10, brunt_vaisala_frequency = 0.01,
                               z_damping_start = 13000, z_damping_end = 21000,
                               x_damping_start = 20000, x_damping_end = 25000,

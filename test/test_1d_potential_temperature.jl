@@ -5,7 +5,7 @@ end
 @testitem "Euler potential temperature 1D: elixir_potential_temperature_ec" setup=[
     Setup,
     EulerPotentialTemperature1D
-] tags=[:euler_potential_temperature_1d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_ec.jl"),
                         l2=[
@@ -29,7 +29,7 @@ end
 @testitem "Euler potential temperature 1D: elixir_potential_temperature_tec" setup=[
     Setup,
     EulerPotentialTemperature1D
-] tags=[:euler_potential_temperature_1d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_ec.jl"),
                         l2=[
@@ -55,7 +55,7 @@ end
 @testitem "Euler potential temperature 1D: elixir_potential_temperature_etec" setup=[
     Setup,
     EulerPotentialTemperature1D
-] tags=[:euler_potential_temperature_1d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_ec.jl"),
                         l2=[
@@ -81,7 +81,7 @@ end
 @testitem "Euler potential temperature 1D: elixir_potential_temperature_well_balanced_1d" setup=[
     Setup,
     EulerPotentialTemperature1D
-] tags=[:euler_potential_temperature_1d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_well_balanced.jl"),
                         l2=[
@@ -104,7 +104,7 @@ end
 @testitem "Euler potential temperature 1D: elixir_potential_temperature_well_balanced_1d with isothermal/Souza fluxes" setup=[
     Setup,
     EulerPotentialTemperature1D
-] tags=[:euler_potential_temperature_1d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_well_balanced.jl"),
                         l2=[

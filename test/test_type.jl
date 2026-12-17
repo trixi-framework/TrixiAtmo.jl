@@ -1,4 +1,4 @@
-@testitem "Type stability: Compressible Euler Potential Temperature 1D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Potential Temperature 1D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerPotentialTemperatureEquations1D(c_p = RealT(1004),
                                                                                c_v = RealT(717),
@@ -63,7 +63,7 @@
     end
 end
 
-@testitem "Type stability: Compressible Euler Potential Temperature 2D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Potential Temperature 2D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerPotentialTemperatureEquations2D(c_p = RealT(1004),
                                                                                c_v = RealT(717),
@@ -136,7 +136,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Potential Temperature 3D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Potential Temperature 3D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerPotentialTemperatureEquations3D(c_p = RealT(1004),
                                                                                c_v = RealT(717),
@@ -214,7 +214,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Moist Potential Temperature 3D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Moist Potential Temperature 3D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerMoistPotentialTemperatureEquations3D(c_p = RealT(1004),
                                                                                     c_v = RealT(717),
@@ -297,7 +297,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Moist Euler 2D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Moist Euler 2D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleMoistEulerEquations2D(c_pd = RealT(2.1),
                                                                 c_vd = RealT(2),
@@ -348,7 +348,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Rainy Euler" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Rainy Euler" setup=[Setup] tags=[:misc_part1] begin
     using TrixiAtmo: boundary_condition_simple_slip_wall, cons2eq_pot_temp,
                      cons2nonlinearsystemsol, cons2speeds, densities, velocities,
                      energy_density, speed_of_sound, terminal_velocity_rain,
@@ -408,7 +408,7 @@ end
     end
 end
 
-@testitem "Type stability: Shallow Water 3D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Shallow Water 3D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred ShallowWaterEquations3D(gravity = RealT(1),
                                                       rotation_rate = RealT(1),
@@ -437,7 +437,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Energy 2D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Energy 2D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerEnergyEquations2D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
@@ -511,7 +511,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Energy 3D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Energy 3D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerEnergyEquations3D(c_p = RealT(1004),
                                                                  c_v = RealT(717),
@@ -580,7 +580,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Total Energy 2D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Total Energy 2D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerTotalEnergyEquations2D(c_p = RealT(1004),
                                                                       c_v = RealT(717),
@@ -651,7 +651,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Internal Energy 2D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Internal Energy 2D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerInternalEnergyEquations2D(c_p = RealT(1004),
                                                                          c_v = RealT(717),
@@ -706,7 +706,7 @@ end
     end
 end
 
-@testitem "Type stability: Compressible Euler Vector Invariant 3D" setup=[Setup] tags=[:type_stable_tests] begin
+@testitem "Type stability: Compressible Euler Vector Invariant 3D" setup=[Setup] tags=[:misc_part1] begin
     for RealT in (Float32, Float64)
         equations = @inferred CompressibleEulerVectorInvariantEquations3D(c_p = RealT(1004),
                                                                           c_v = RealT(717),
@@ -744,4 +744,31 @@ end
         @test typeof(@inferred entropy(cons, aux, equations)) == RealT
         @test eltype(@inferred Trixi.max_abs_speeds(u, aux, equations)) == RealT
     end
+end
+
+@testitem "Type stability: groups of variables" setup=[Setup] tags=[:misc_part1] begin
+    moist = CompressibleEulerMoistPotentialTemperatureEquations3D(c_p = 1004.0, c_v = 717.0,
+                                                                  gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    dry_3d = CompressibleEulerPotentialTemperatureEquations3D(c_p = 1004.0, c_v = 717.0,
+                                                              gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    dry_2d = CompressibleEulerEnergyEquations2D(c_p = 1004.0, c_v = 717.0,
+                                                gravity = EARTH_GRAVITATIONAL_ACCELERATION)
+    shallow_water = ShallowWaterEquations3D(gravity = 1.0)
+    # (equations, number of dynamic variables, number of moisture variables)
+    for (equations, ndynamic, nmoisture) in ((moist, 5, 3), (dry_3d, 5, 0), (dry_2d, 4, 0),
+                                             (shallow_water, 5, 0))
+        @test @inferred(ndynamicvariables(equations)) == ndynamic
+        @test @inferred(nmoisturevariables(equations)) == nmoisture
+        @test @inferred(nturbulencevariables(equations)) == 0
+        @test @inferred(eachdynamicvariable(equations)) == 1:ndynamic
+        @test @inferred(eachmoisturevariable(equations)) ==
+              (ndynamic + 1):(ndynamic + nmoisture)
+        @test isempty(@inferred(eachturbulencevariable(equations)))
+        @test ndynamic + nmoisture == nvariables(equations)
+    end
+    # The numbers of variables are known at compile time, e.g., for `SVector`s of a group
+    @test only(Base.return_types(equations -> Val(nmoisturevariables(equations)),
+                                 (typeof(moist),))) == Val{3}
+    u = SVector{8}(1.0:8.0)
+    @test @inferred(TrixiAtmo.moisture_variables(u, moist)) == SVector(6.0, 7.0, 8.0)
 end
