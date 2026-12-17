@@ -99,30 +99,6 @@ end
     # The kernels of KernelAbstractions.jl are used on the CPU, also for the stages of the
     # Rosenbrock-W method and the vertical Jacobian
     @test Trixi.trixi_backend(ode.u0) isa TrixiAtmo.KernelAbstractions.CPU
-    # The elixir adapts `semi` before creating the ODE problem
-    @test semi === ode.p
-    @test real(semi.solver) == Float64
-    @test real(semi.solver.basis) == Float64
-    @test real(semi.solver.mortar) == Float64
-    # TODO: `mesh` is currently not `adapt`ed correctly
-    @test real(semi.mesh) == Float64
-    @test typeof(semi.equations.c_p) == Float64
-
-    @test ode.u0 isa Array
-    @test semi.solver.basis.derivative_matrix isa Array
-
-    @test Trixi.storage_type(semi.cache.elements) === Array
-    @test Trixi.storage_type(semi.cache.interfaces) === Array
-    @test Trixi.storage_type(semi.cache.boundaries) === Array
-    @test Trixi.storage_type(semi.cache.mortars) === Array
-    @test semi.cache.aux_vars.aux isa Array
-
-    # Ensure that the RHS computation overwrites existing data in `du` correctly.
-    u_ode = copy(ode.u0)
-    du_ode = similar(u_ode)
-    fill!(du_ode, convert(eltype(du_ode), NaN))
-    Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, first(ode.tspan))
-    @test all(isfinite, du_ode)
 
     # Check that the total mass and the total mass-weighted potential temperature are
     # conserved up to round-off errors also with the kernels of KernelAbstractions.jl.

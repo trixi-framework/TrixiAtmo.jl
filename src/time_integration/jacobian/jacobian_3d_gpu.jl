@@ -79,7 +79,8 @@ end
     rho_v = gamma_dt * rho_v +
             (rho_w - gamma_dt * dot(vertical_direction, rho_v)) * vertical_direction
     return SVector(rho, rho_v[1], rho_v[2], rho_v[3], rho_theta,
-                   ntuple(v -> gamma_dt * b[5 + v], Val(nvariables(equations) - 5))...)
+                   ntuple(v -> gamma_dt * b[ndynamicvariables(equations) + v],
+                          Val(nmoisturevariables(equations)))...)
 end
 
 ###############################################################################
