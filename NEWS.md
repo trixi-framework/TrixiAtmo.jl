@@ -27,11 +27,11 @@ for human readability.
 - `JacobianVerticalOneSided` is the same vertical Jacobian as `JacobianVerticalTwoSided`,
   but with the one-sided condensation of the nested Schur-complement solver, whose reduced
   system is block-tridiagonal with 3x3 blocks, also on GPUs ([#269]).
-- `JacobianVerticalTwoSided` supports the `CompressibleEulerPotentialTemperatureEquations2D`
-  and the `CompressibleEulerEnergyEquations2D`, and `JacobianVerticalOneSided` the
-  `CompressibleEulerPotentialTemperatureEquations2D`, on a two-dimensional `P4estMesh` whose
-  trees form columns in the direction of the second reference coordinate, e.g., a channel
-  created from the number of trees per dimension ([#297]).
+- `JacobianVerticalTwoSided` and `JacobianVerticalOneSided` support the
+  `CompressibleEulerPotentialTemperatureEquations2D` and the
+  `CompressibleEulerEnergyEquations2D` on a serial two-dimensional `P4estMesh` whose trees
+  form columns in the direction of the second reference coordinate, e.g., a channel created
+  from the number of trees per dimension ([#297]).
 - The new type `PlotDataShell` holds the variables on a horizontal layer of a
   simulation on a spherical shell, triangulated in a map projection, currently the
   longitude-latitude projection `LonLat`. With Makie.jl loaded, `Makie.contourf` and

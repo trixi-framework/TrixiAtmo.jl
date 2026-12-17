@@ -5,44 +5,7 @@
 @muladd begin
 #! format: noindent
 
-# Variables of the vertical Jacobian at one node: the unknowns `(rho, rho_w, rho_theta)` of
-# the linear systems of the columns, laid out `[column, v, node, layer]`, where `rho_w` is
-# the component of the momentum in the unit contravariant direction `vertical_direction` of
-# the vertical reference coordinate (see `compute_vertical_direction_and_norm`). Equations
-# support the vertical Jacobian by implementing `cons2hevi`, `cons2hevi_b`, `hevi2cons`,
-# and `hevi_pressure_derivative`. The Jacobian `J` is the one of the potential temperature
-# form, with `J = 0` for the horizontal momentum and the remaining variables. For other
-# equations, the right-hand side and the solution of the linear system are transformed with
-# the linearization `T = d(cons) / d(rho, rho_v, rho_theta, ...)` of the change of
-# variables at the solution `u` at the beginning of the time step, i.e., the linear system
-# `(I / gamma_dt - T J T^{-1}) x = b` is solved. For the
-# `CompressibleEulerVectorInvariantEquations3D`, only `(rho, rho_w, rho_theta)` is
-# transformed, i.e., `J = 0` for the horizontal velocity instead of the horizontal momentum.
-
-Base.@propagate_inbounds function get_column_node_vars(u_vertical, column, node, layer)
-    return SVector(u_vertical[column, 1, node, layer],
-                   u_vertical[column, 2, node, layer],
-                   u_vertical[column, 3, node, layer])
-end
-
-Base.@propagate_inbounds function set_column_node_vars!(u_vertical, u_node, column,
-                                                        node,
-                                                        layer)
-    u_vertical[column, 1, node, layer] = u_node[1]
-    u_vertical[column, 2, node, layer] = u_node[2]
-    u_vertical[column, 3, node, layer] = u_node[3]
-    return nothing
-end
-
-# Potential temperature and derivative of the pressure `p = K rho_theta^gamma` with respect
-# to `rho_theta` of the unknowns `u_vertical_node` of the vertical Jacobian
-@inline function hevi_pressure_derivative(u_vertical_node,
-                                          equations::AbstractCompressibleEulerEquations)
-    rho, _, rho_theta = u_vertical_node
-    theta = rho_theta / rho
-    dp_drho_theta = (equations.gamma * equations.K) * rho_theta^(equations.gamma - 1)
-    return theta, dp_drho_theta
-end
+# Variables of the vertical Jacobian of three-dimensional equations, see `jacobian_gpu.jl`
 
 ###############################################################################
 # Equations with the potential temperature (density) as prognostic variable and the

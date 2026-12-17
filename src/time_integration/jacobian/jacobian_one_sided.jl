@@ -22,8 +22,9 @@ gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref), the
 [`CompressibleEulerEnergyEquations3D`](@ref), and the
 [`CompressibleEulerVectorInvariantEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref) and of the
-[`CompressibleEulerPotentialTemperatureEquations2D`](@ref) on a two-dimensional `P4estMesh`
-as for [`JacobianVerticalTwoSided`](@ref), used as linear operator of linearly implicit time
+`CompressibleEulerPotentialTemperatureEquations2D` and the
+[`CompressibleEulerEnergyEquations2D`](@ref) on a two-dimensional `P4estMesh` as for
+[`JacobianVerticalTwoSided`](@ref), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
 time integration, including the nested Schur-complement solver with the one-sided
@@ -148,8 +149,8 @@ below are added by a separate kernel, so that no atomic operations are needed.
     (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)). In 2D,
     the trees of a column must be connected through their faces in the second reference
     coordinate without rotation, from a boundary at the bottom to a boundary at the top,
-    as in a `P4estMesh` created from the number of trees per dimension, and the default
-    partition of such a mesh does not keep the columns on one rank.
+    as in a `P4estMesh` created from the number of trees per dimension, and the mesh must
+    not be parallel, since its partition does not keep the columns on one rank.
 """
 struct JacobianVerticalOneSided{RealT <: Real}
     speed_of_sound::RealT
@@ -263,13 +264,15 @@ function create_cache_jacobian(jacobian::JacobianVerticalOneSided, semi, u_ode)
                CompressibleEulerMoistPotentialTemperatureEquations3D,
                CompressibleEulerEnergyEquations3D,
                CompressibleEulerVectorInvariantEquations3D,
-               CompressibleEulerPotentialTemperatureEquations2D})
+               CompressibleEulerPotentialTemperatureEquations2D,
+               CompressibleEulerEnergyEquations2D})
         throw(ArgumentError("`JacobianVerticalOneSided` requires the " *
                             "`CompressibleEulerPotentialTemperatureEquations3D`, the " *
                             "`CompressibleEulerMoistPotentialTemperatureEquations3D`, " *
                             "the `CompressibleEulerEnergyEquations3D`, the " *
-                            "`CompressibleEulerVectorInvariantEquations3D`, or the " *
-                            "`CompressibleEulerPotentialTemperatureEquations2D`"))
+                            "`CompressibleEulerVectorInvariantEquations3D`, the " *
+                            "`CompressibleEulerPotentialTemperatureEquations2D`, or the " *
+                            "`CompressibleEulerEnergyEquations2D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)

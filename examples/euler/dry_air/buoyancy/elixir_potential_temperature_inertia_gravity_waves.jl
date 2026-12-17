@@ -26,8 +26,8 @@ solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
 boundary_conditions = (; y_neg = boundary_condition_slip_wall,
                        y_pos = boundary_condition_slip_wall)
 
-# The vertical Jacobian requires the layers of elements to be ordered from the bottom to the
-# top, as in a `P4estMesh` created from the number of trees per dimension
+# The vertical Jacobian requires the second reference coordinate to point upwards, as in a
+# `P4estMesh` created from the number of trees per dimension
 coordinates_min = (0.0, 0.0)
 coordinates_max = (300_000.0, 10_000.0)
 cells_per_dimension = (60, 8)
@@ -56,7 +56,9 @@ callbacks = CallbackSet(summary_callback,
                         analysis_callback,
                         alive_callback)
 
-# The Jacobian approximates the dissipation of the LMARS flux with the same speed of sound
+# Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
+# is restricted by the horizontal dynamics only. The Jacobian approximates the dissipation of
+# the LMARS flux with the same speed of sound.
 jacobian = JacobianVerticalTwoSided(c = cs)
 dt = 2.0
 sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)

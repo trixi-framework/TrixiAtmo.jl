@@ -167,7 +167,8 @@ end
                         jacobian=JacobianVerticalOneSided(c = cs))
 
     # Both condensations give the same solution, also with more layers, with a single layer,
-    # with another polynomial degree, and on a refined mesh
+    # with another polynomial degree, on a refined mesh, and for the
+    # `CompressibleEulerEnergyEquations2D`
     function test_same_solution(semi, u_ode, t)
         RealT = eltype(u_ode)
         gamma_dt = convert(RealT, 20)
@@ -200,7 +201,11 @@ end
                              periodicity = (true, false), initial_refinement_level = 1)
     for kwargs in ((; cells_per_dimension = (4, 6), polydeg = 4),
                    (; cells_per_dimension = (4, 1)),
-                   (; mesh = mesh_refined))
+                   (; mesh = mesh_refined),
+                   (;
+                    equations = CompressibleEulerEnergyEquations2D(c_p = 1004, c_v = 717,
+                                                                   gravity = EARTH_GRAVITATIONAL_ACCELERATION),
+                    volume_flux = (flux_ranocha, flux_nonconservative_isothermal)))
         trixi_include(@__MODULE__,
                       joinpath(EXAMPLES_DIR, "buoyancy",
                                "elixir_potential_temperature_inertia_gravity_waves.jl");

@@ -11,8 +11,10 @@
 # element edges form a band matrix with 7 diagonals (`schur_band`), factorized by a
 # banded LU.
 # The vertical operator is the one of Eq. (34) of the reference below, transformed by the
-# diagonal matrix of the norms `n = |Ja^3|` (see `b2columns!` and `columns2solution!` in
-# `jacobian_gpu.jl`), with the unit contravariant direction `nu = Ja^3 / n`
+# diagonal matrix of the norms `n = |Ja^d|` of the contravariant vector of the vertical
+# reference coordinate (`d = 3` in 3D and `d = 2` in 2D, see `b2columns!` and
+# `columns2solution!` in `jacobian_gpu.jl`), with the unit contravariant direction
+# `nu = Ja^d / n`
 # (`compute_vertical_direction_and_norm`) and the metric factor `n / J`
 # (`compute_metric_factor`).
 # It conserves mass and mass-weighted potential temperature.
@@ -26,7 +28,7 @@ gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref), the
 [`CompressibleEulerEnergyEquations3D`](@ref), and the
 [`CompressibleEulerVectorInvariantEquations3D`](@ref) on a
 [`P4estMeshCubedSphereTopography`](@ref), and of the
-[`CompressibleEulerPotentialTemperatureEquations2D`](@ref) and the
+`CompressibleEulerPotentialTemperatureEquations2D` and the
 [`CompressibleEulerEnergyEquations2D`](@ref) on a two-dimensional `P4estMesh`
 whose second reference coordinate points upwards (e.g., a channel created with
 `P4estMesh(trees_per_dimension; ...)`), used as linear operator of linearly implicit time
@@ -206,8 +208,8 @@ back-substitution) uses one thread per `(column, element)`.
     (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)). In 2D,
     the trees of a column must be connected through their faces in the second reference
     coordinate without rotation, from a boundary at the bottom to a boundary at the top,
-    as in a `P4estMesh` created from the number of trees per dimension, and the default
-    partition of such a mesh does not keep the columns on one rank.
+    as in a `P4estMesh` created from the number of trees per dimension, and the mesh must
+    not be parallel, since its partition does not keep the columns on one rank.
 """
 struct JacobianVerticalTwoSided{RealT <: Real}
     speed_of_sound::RealT

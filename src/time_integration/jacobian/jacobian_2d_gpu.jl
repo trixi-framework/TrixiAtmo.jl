@@ -5,7 +5,7 @@
 @muladd begin
 #! format: noindent
 
-# Variables of the vertical Jacobian of two-dimensional equations, see `jacobian_3d_gpu.jl`
+# Variables of the vertical Jacobian of two-dimensional equations, see `jacobian_gpu.jl`
 
 ###############################################################################
 # `CompressibleEulerPotentialTemperatureEquations2D` with the variables

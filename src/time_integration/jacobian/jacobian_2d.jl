@@ -72,6 +72,10 @@ end
 # The number of layers of elements of a two-dimensional `P4estMesh` is the number of layers
 # of trees times the number of layers of elements per tree
 function nlayers(mesh::Trixi.P4estMesh{2})
+    if mesh isa Trixi.P4estMeshParallel{2}
+        throw(ArgumentError("the vertical Jacobians do not support parallel " *
+                            "two-dimensional meshes"))
+    end
     _, _, ntree_layers = compute_tree_columns_and_layers(mesh)
     return ntree_layers * 2^refinement_level(mesh)
 end
