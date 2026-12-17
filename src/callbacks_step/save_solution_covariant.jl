@@ -128,7 +128,7 @@ end
 # Variable names for cons2prim_and_vorticity, chosen to match those from
 # ShallowWaterEquations3D
 function Trixi.varnames(::typeof(cons2prim_and_vorticity),
-                        equations::AbstractCovariantShallowWaterEquations2D)
+                        equations::CovariantShallowWaterEquations2D)
     return ("H", "v1", "v2", "v3", "b", "vorticity")
 end
 

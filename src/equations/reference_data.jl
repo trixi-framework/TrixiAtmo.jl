@@ -248,12 +248,7 @@ $v_0 = 20 \ \mathrm{m/s}$, and the total geopotential height $H = h+h_s$ is give
 ```math
 H(\theta) = H_0 - \frac{1}{g}\Big(a \Omega v_0 + \frac{1}{2} v_0^2\Big)\sin^2\theta,
 ```
-where $H_0 = 5960 \ \mathrm{m}$, $g = 9.80616 \ \mathrm{m}/\mathrm{s}^2$, and
-$\Omega = 7.292 \times 10^{-5}\ \mathrm{s}^{-1}$. To use this test case with
-[`SplitCovariantShallowWaterEquations2D`](@ref), the keyword argument
-`auxiliary_field = bottom_topography_isolated_mountain` should be passed into the
-`SemidiscretizationHyperbolic` constructor. This problem corresponds to Case 5 of the
-test suite described in the following paper:
+where $H_0 = 5960 \ \mathrm{m}$, $g = 9.80616 \ \mathrm{m}/\mathrm{s}^2$, and $\Omega = 7.292 \times 10^{-5}\ \mathrm{s}^{-1}$. To use this test case with [`CovariantShallowWaterEquations2D`](@ref) with `formulation = SkewSymmetricForm()`, the keyword argument `auxiliary_field = bottom_topography_isolated_mountain` should be passed into the `SemidiscretizationHyperbolic` constructor. This problem corresponds to Case 5 of the test suite described in the following paper:
 - D. L. Williamson, J. B. Drake, J. J. Hack, R. Jakob, and P. N. Swarztrauber (1992). A
   standard test set for numerical approximations to the shallow water equations in
   spherical geometry. Journal of Computational Physics, 102(1):211-224.
@@ -335,12 +330,7 @@ H(\vec{x},t) =
 \vec{\varphi}(\vec{c},t) \cdot \vec{x}/\lVert \vec{x} \rVert \big)^2 +
 (\vec{\Omega} \cdot \vec{x})^2 + 2k_1\right),
 ```
-where $v_0 = 2\pi a / (12 \ \mathrm{days})$, $k_1 = 133681 \ \mathrm{m}^2/\mathrm{s}^2$,
-and $\lVert \cdot \rVert$ denotes the Euclidean norm. To use this test case with
-[`SplitCovariantShallowWaterEquations2D`](@ref), the keyword argument
-`auxiliary_field = bottom_topography_unsteady_solid_body_rotation` should be passed into
-the `SemidiscretizationHyperbolic` constructor. This analytical solution was derived in the
-following paper:
+where $v_0 = 2\pi a / (12 \ \mathrm{days})$, $k_1 = 133681 \ \mathrm{m}^2/\mathrm{s}^2$, and $\lVert \cdot \rVert$ denotes the Euclidean norm. To use this test case with [`CovariantShallowWaterEquations2D`](@ref) with `formulation = SkewSymmetricForm()`, the keyword argument `auxiliary_field = bottom_topography_unsteady_solid_body_rotation` should be passed into the `SemidiscretizationHyperbolic` constructor. This analytical solution was derived in the following paper:
 - M. Läuter, D. Handorf, and K. Dethloff (2005). Unsteady analytical solutions of the
   spherical shallow water equations. Journal of Computational Physics 210:535–553.
   [DOI: 10.1016/j.jcp.2005.04.022](https://doi.org/10.1016/j.jcp.2005.04.022)

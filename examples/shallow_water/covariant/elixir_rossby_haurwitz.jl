@@ -20,15 +20,14 @@ tspan = (0.0, 14.0 * SECONDS_PER_DAY)
 mesh = P4estMeshCubedSphere2D(cells_per_dimension[1], EARTH_RADIUS, polydeg = polydeg,
                               element_local_mapping = true)
 
-equations = SplitCovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
-                                                  EARTH_ROTATION_RATE,
-                                                  global_coordinate_system = GlobalCartesianCoordinates())
+equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
+                                             EARTH_ROTATION_RATE,
+                                             global_coordinate_system = GlobalCartesianCoordinates(),
+                                             formulation = SkewSymmetricForm())
 
-# Use entropy-conservative two-point flux for volume terms, dissipative surface flux with
-# simplification for continuous (zero) bottom topography
-volume_flux = (flux_ec, flux_nonconservative_ec)
-surface_flux = (FluxPlusDissipation(flux_ec, DissipationLocalLaxFriedrichs()),
-                flux_nonconservative_surface_simplified)
+# Use entropy-conservative two-point flux for volume terms, dissipative surface flux
+volume_flux = flux_ec
+surface_flux = FluxPlusDissipation(flux_ec, DissipationLocalLaxFriedrichs())
 
 # Create DG solver with polynomial degree = polydeg
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,

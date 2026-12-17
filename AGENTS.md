@@ -80,7 +80,7 @@ items tagged `upstream` in its own downstream CI.
   - equations in covariant form on manifolds, subtypes of
     `AbstractCovariantEquations{NDIMS, NDIMS_AMBIENT, GlobalCoordinateSystem, NVARS}`,
     e.g., `CovariantLinearAdvectionEquation2D`,
-    `CovariantShallowWaterEquations2D`, `SplitCovariantShallowWaterEquations2D`,
+    `CovariantShallowWaterEquations2D` (with `DivergenceForm()` or `SkewSymmetricForm()`),
     and `CovariantEulerEnergyEquations2D`. Their prognostic variables and fluxes
     use contravariant vector components, and their pointwise functions take an
     additional argument `aux_vars` with the geometric information (metric

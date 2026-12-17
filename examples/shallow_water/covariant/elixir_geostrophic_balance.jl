@@ -22,7 +22,8 @@ mesh = P4estMeshCubedSphere2D(cells_per_dimension[1], EARTH_RADIUS, polydeg = po
 
 equations = CovariantShallowWaterEquations2D(EARTH_GRAVITATIONAL_ACCELERATION,
                                              EARTH_ROTATION_RATE,
-                                             global_coordinate_system = GlobalSphericalCoordinates())
+                                             global_coordinate_system = GlobalSphericalCoordinates(),
+                                             formulation = DivergenceForm())
 
 # Create DG solver with polynomial degree = polydeg
 solver = DGSEM(polydeg = polydeg, surface_flux = flux_lax_friedrichs,

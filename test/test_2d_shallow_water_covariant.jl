@@ -63,20 +63,17 @@ end
     Setup,
     ShallowWaterCovariant2D
 ] tags=[:shallow_water_2d_covariant, :upstream] begin
-    @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_unsteady_solid_body_rotation_ec.jl"),
+    @test_trixi_include(joinpath(EXAMPLES_DIR, "elixir_unsteady_solid_body_rotation_ec.jl"),
                         l2=[
-                            0.25500246412246835,
-                            0.0002703652960705074,
-                            0.0001650991084937778
+                            1.6158599807382612,
+                            0.0008705821108614924,
+                            0.0007143729499938401
                         ],
                         linf=[
-                            2.11951898785469,
-                            0.0013109661149978136,
-                            0.001328788247668855
-                        ], # For coverage, test with central flux here instead of usual EC
-                        volume_flux=(flux_central, flux_nonconservative_ec),
-                        surface_flux=(flux_lax_friedrichs, flux_nonconservative_ec),
+                            6.6649155215754945,
+                            0.015472229628031159,
+                            0.021238907489264602
+                        ],
                         polydeg=3,
                         cells_per_dimension=(5, 5),
                         tspan=(0.0, 1.0 * SECONDS_PER_DAY))

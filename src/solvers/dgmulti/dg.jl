@@ -4,7 +4,8 @@ function Trixi.create_cache_hyperbolic(mesh::DGMultiMesh{NDIMS},
                                        dg::Trixi.DGMultiWeakForm,
                                        RealT, metric_terms, auxiliary_field,
                                        uEltype) where {NDIMS}
-    if auxiliary_field != nothing && typeof(equations) <: CovariantShallowWaterEquations2D
+    if auxiliary_field != nothing &&
+       equations isa CovariantShallowWaterEquations2D{<:Any, DivergenceForm}
         error("
             Currently, bottom topography in the shallow water equations is implemented as a
             nonconservative flux term. The weak-form solver in Trixi only handles conservative fluxes,
