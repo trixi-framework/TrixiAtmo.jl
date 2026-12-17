@@ -5,7 +5,7 @@ end
 @testitem "Time integration: SSPRW32 without Jacobian equals SimpleSSPRK33" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # With `jacobian = nothing`, i.e., a zero Jacobian, the Rosenbrock-W method reduces to
     # its explicit part, the SSPRK(3,3) method of Shu and Osher, which is also available as
     # `Trixi.SimpleSSPRK33`. The right-hand side of the elixir does not depend on the time,
@@ -44,7 +44,7 @@ end
 @testitem "Time integration: SSPRW32 with time stops" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # `SaveSolutionCallback(dt = 0.75)` adds time stops, which shorten the time steps of
     # `dt = 0.5` such that the solution is saved at the multiples of `0.75`. As for the
     # `Trixi.SimpleSSPRK33`, the Rosenbrock-W method without Jacobian must respect them;
@@ -72,7 +72,7 @@ end
 @testitem "Time integration: last time step in Float32" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # At `t = 1e5` in `Float32`, a relative tolerance with respect to the time (as of
     # `isapprox`) is about 35, which would stretch the first time step of `dt = 0.5` to the
     # whole time span of 2 and violate the stability limit of the explicit (parts of the)
@@ -94,7 +94,7 @@ end
     end
 end
 
-@testitem "Time integration: SSPRW32 resize!" setup=[Setup, TimeIntegration] tags=[:time_integration] begin
+@testitem "Time integration: SSPRW32 resize!" setup=[Setup, TimeIntegration] tags=[:misc_part1] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
                            "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
@@ -112,7 +112,7 @@ end
 @testitem "Time integration: SSPRW32 with tspan = (0.0, 0.0)" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # A vanishing time span is convenient to get a `sol` object with minimal costs. The
     # stages divide by `dt` and must be skipped, such that the solution does not change.
     trixi_include(@__MODULE__,
@@ -129,7 +129,7 @@ end
     @test sol.u[end] == ode.u0
 end
 
-@testitem "Time integration: convergence of Rosenbrock-W methods" setup=[Setup] tags=[:time_integration] begin
+@testitem "Time integration: convergence of Rosenbrock-W methods" setup=[Setup] tags=[:misc_part1] begin
     # Linear test problem `y' = lambda y` with the exact solution `exp(lambda t)`. Without
     # Jacobian, the Rosenbrock-W methods reduce to their explicit parts, i.e., `SSPRW32` to
     # the third-order SSPRK(3,3) method and `ROS2` to a second-order method.
@@ -150,7 +150,7 @@ end
 @testitem "Time integration: linear IMEX methods without Jacobian" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # With `jacobian = nothing`, i.e., a zero Jacobian, the linear IMEX methods reduce to
     # their explicit parts
     trixi_include(@__MODULE__,
@@ -178,7 +178,7 @@ end
     end
 end
 
-@testitem "Time integration: linear IMEX resize!" setup=[Setup, TimeIntegration] tags=[:time_integration] begin
+@testitem "Time integration: linear IMEX resize!" setup=[Setup, TimeIntegration] tags=[:misc_part1] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
                            "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
@@ -201,7 +201,7 @@ end
 @testitem "Time integration: linear IMEX with tspan = (0.0, 0.0)" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     # A vanishing time span is convenient to get a `sol` object with minimal costs. The
     # stages divide by `dt` and must be skipped, such that the solution does not change.
     trixi_include(@__MODULE__,
@@ -216,7 +216,7 @@ end
     @test sol.u[end] == ode.u0
 end
 
-@testitem "Time integration: convergence of linear IMEX methods" setup=[Setup] tags=[:time_integration] begin
+@testitem "Time integration: convergence of linear IMEX methods" setup=[Setup] tags=[:misc_part1] begin
     # Linear test problem `y' = lambda y` with the exact solution `exp(lambda t)`. Without
     # Jacobian, the linear IMEX methods reduce to their explicit parts. The stability
     # polynomial of the explicit parts of `ARK2` and `ARS232` is the one of the third-order
@@ -240,7 +240,7 @@ end
 @testitem "Time integration: convergence of SSPRW32 with JacobianVerticalTwoSided" setup=[
     Setup,
     TimeIntegration
-] tags=[:time_integration] begin
+] tags=[:misc_part1] begin
     using LinearAlgebra: norm
     # With a Jacobian, `SSPRW32` is a second-order Rosenbrock-W method. Since there is no
     # exact solution, the order is estimated from the differences of the solutions with
