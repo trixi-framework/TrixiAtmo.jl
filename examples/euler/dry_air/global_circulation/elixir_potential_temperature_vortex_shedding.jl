@@ -10,7 +10,6 @@
 #   Test Case 2: Mountain-Triggered Meso-scale Flow Phenomena
 #   https://sites.google.com/umich.edu/dcmip-2025/dcmip-2025-test-cases/test-case-2-mountain-triggered-meso-scale-flow-phenomena
 
-using OrdinaryDiffEqSSPRK
 using Trixi, TrixiAtmo
 
 equations = CompressibleEulerPotentialTemperatureEquations3D(c_p = 1004,
@@ -23,9 +22,13 @@ aux_field = aux_field_gravity_small_earth
 boundary_conditions = (; inside = boundary_condition_slip_wall,
                        outside = boundary_condition_slip_wall)
 
-polydeg = 5
-surface_flux = (FluxLMARS(340), flux_zero)
-volume_flux = (flux_tec, flux_nonconservative_souza_etal)
+polydeg = 4
+# The surface flux is equivalent to `(FluxLMARS(340), flux_zero)`, but returns both
+# contributions from a single kernel. The volume flux is equivalent to
+# `(flux_kennedy_gruber, flux_nonconservative_souza_etal)`, but `FluxTurbo` selects a
+# SIMD-vectorized implementation of the flux differencing volume integral.
+surface_flux = flux_lmars_combined
+volume_flux = FluxTurbo(flux_kennedy_gruber, flux_nonconservative_souza_etal)
 
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
@@ -44,7 +47,7 @@ function initial_topography_gaussian(lat, lon)
     return h_0 * exp(-(dist / d)^2)
 end
 
-trees_per_cube_face = (16, 8)
+trees_per_cube_face = (20, 13)
 
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., SMALL_EARTH_RADIUS,
                                       20000,
@@ -82,10 +85,10 @@ callbacks = CallbackSet(summary_callback,
                         save_solution)
 
 ###############################################################################
-# Use a Runge-Kutta method with automatic (error based) time step size control
-# Enable threading of the RK method for better performance on multiple threads
-tol = 1e-6
-sol = solve(ode,
-            SSPRK43(thread = Trixi.Threaded());
-            abstol = tol, reltol = tol, ode_default_options()...,
-            callback = callbacks)
+# Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
+# is restricted by the horizontal dynamics only. Due to the reduced radius, the horizontal
+# grid spacing is 20 times smaller than for the same mesh on the Earth.
+jacobian = JacobianVerticalTwoSided(c = 340)
+
+dt = 4 # seconds
+sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)

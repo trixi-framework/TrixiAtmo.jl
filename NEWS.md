@@ -8,6 +8,28 @@ for human readability.
 ## Changes in the v0.2 lifecycle
 
 #### Added
+- The variables of the equations are grouped as dynamic variables, moisture variables, and
+  turbulence variables, whose numbers are given by `ndynamicvariables`,
+  `nmoisturevariables`, and `nturbulencevariables` and whose indices by
+  `eachdynamicvariable`, `eachmoisturevariable`, and `eachturbulencevariable`, similar to
+  `nvariables` and `eachvariable` of Trixi.jl.
+- The `CompressibleEulerTotalEnergyEquations2D` are the compressible Euler equations with
+  gravity whose total energy includes the potential energy, so that the energy is conserved
+  and gravity enters only the momentum equations. As the other compressible Euler
+  equations, they store the geopotential as auxiliary variable. They support the gravity
+  terms `flux_nonconservative_waruszewski_etal` (entropy conservative together with
+  `flux_ranocha` or `flux_chandrashekar`), `flux_nonconservative_isothermal`, and
+  `flux_nonconservative_souza_etal`, as well as the combined fluxes `flux_lmars_combined`
+  and `flux_kennedy_gruber_souza_etal` ([#79]).
+- `JacobianVerticalOneSided` is the same vertical Jacobian as `JacobianVerticalTwoSided`,
+  but with the one-sided condensation of the nested Schur-complement solver, whose reduced
+  system is block-tridiagonal with 3x3 blocks, also on GPUs ([#269]).
+- The new type `PlotDataShell` holds the variables on a horizontal layer of a
+  simulation on a spherical shell, triangulated in a map projection, currently the
+  longitude-latitude projection `LonLat`. With Makie.jl loaded, `Makie.contourf` and
+  `Makie.contourf!` create filled contour plots of its variables, e.g., of the surface
+  pressure of the baroclinic instability, optionally together with the boundaries of the
+  elements (`plot_mesh = true`) ([#266]).
 
 #### Changed
 

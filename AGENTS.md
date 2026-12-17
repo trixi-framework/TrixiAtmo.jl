@@ -136,8 +136,9 @@ defined in `test/runtests.jl` and providing the helpers from
 defined at the top of the corresponding test file and setting `EXAMPLES_DIR`)
 and its test group via `tags = [...]`. The value of the environment variable
 `TRIXI_TEST` selects the test items with the corresponding tag (see
-`test/runtests.jl`). Each test file has one tag that is its CI group (`euler_1d_2d`,
-`euler_3d`, `shallow_water`, `misc_part1`), plus `upstream` where applicable. CI runs all tests on Ubuntu, with one job per group and per special
+`test/runtests.jl`). Each test file has one tag that is its CI group
+(`euler_1d_2d`, `euler_3d`, `shallow_water`, `misc_part1`), plus `upstream` where
+applicable. CI runs all tests on Ubuntu, with one job per group and per special
 suite (`mpi`, `threaded`, `kernelabstractions`), and only `mpi` and `threaded` on
 macOS and Windows (see `.github/workflows/ci.yml`). `TRIXI_TEST=serial` runs all
 groups in one process.
@@ -401,8 +402,10 @@ starts the Julia sessions itself.
   `test/test_2d_moist_euler.jl`, flux consistency checks into
   `test/test_unit.jl`). Copy the name prefix, `setup = [...]`, and
   `tags = [...]` of neighboring test items. New test files are discovered
-  automatically; give their test items a new tag (and a new snippet setting
-  `EXAMPLES_DIR` if needed). Add the tag `:upstream` only to a few
+  automatically; tag their test items with one of the CI groups (`euler_1d_2d`,
+  `euler_3d`, `shallow_water`, `misc_part1`), since CI does not run test items
+  with any other tag, and add a new snippet setting `EXAMPLES_DIR` if needed.
+  Add the tag `:upstream` only to a few
   representative test items that should also run in the downstream CI of
   Trixi.jl.
 - Exercise every new elixir in at least one test item. For a new equation or
