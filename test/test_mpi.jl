@@ -123,4 +123,19 @@ end
     # Check partitioning: the vertical Jacobian requires that the columns are kept together
     # on the ranks
     @test nelements(solver, semi.cache) % TrixiAtmo.nlayers(mesh) == 0
+
+    # With more than one level of refinement and a single tree per column, p4est cuts the
+    # columns of trees, unless only their last element has a weight
+    mesh_level_2 = P4estMeshCubedSphereTopography(1, 1, EARTH_RADIUS, 30000,
+                                                  polydeg = polydeg,
+                                                  initial_refinement_level = 2,
+                                                  keep_columns_together = true)
+    semi_level_2 = SemidiscretizationHyperbolic(mesh_level_2, equations, initial_condition,
+                                                solver,
+                                                source_terms = source_terms_coriolis,
+                                                boundary_conditions = boundary_conditions,
+                                                aux_field = aux_field)
+    u_ode_level_2 = Trixi.compute_coefficients(first(ode.tspan), semi_level_2)
+    TrixiAtmo.create_cache_jacobian(jacobian, semi_level_2, u_ode_level_2)
+    @test nelements(solver, semi_level_2.cache) % TrixiAtmo.nlayers(mesh_level_2) == 0
 end

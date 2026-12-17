@@ -335,7 +335,8 @@ end
     Trixi.refine!(mesh)
     @test Trixi.ncells(mesh) == ncells_uniform + 7
     for jacobian_ in (jacobian, JacobianVerticalOneSided(c = 340))
-        @test_throws ArgumentError create_cache_jacobian_on(mesh, jacobian_)
+        @test_throws ArgumentError("the vertical Jacobians require a uniformly refined " *
+                                   "mesh") create_cache_jacobian_on(mesh, jacobian_)
     end
     # Additionally one coarsened tree: the number of elements is that of a uniform
     # refinement, but the elements have different levels
@@ -347,7 +348,8 @@ end
     Trixi.coarsen!(mesh)
     @test Trixi.ncells(mesh) == ncells_uniform
     for jacobian_ in (jacobian, JacobianVerticalOneSided(c = 340))
-        @test_throws ArgumentError create_cache_jacobian_on(mesh, jacobian_)
+        @test_throws ArgumentError("the vertical Jacobians require a uniformly refined " *
+                                   "mesh") create_cache_jacobian_on(mesh, jacobian_)
     end
 end
 

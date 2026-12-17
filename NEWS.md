@@ -9,7 +9,7 @@ for human readability.
 
 #### Added
 - `JacobianVerticalTwoSided` and `JacobianVerticalOneSided` support uniformly refined
-  meshes, e.g., a `P4estMeshCubedSphereTopography` with `initial_refinement_level > 0`
+  meshes, i.e., a `P4estMeshCubedSphereTopography` with `initial_refinement_level > 0`
   ([#288]).
 - The variables of the equations are grouped as dynamic variables, moisture variables, and
   turbulence variables, whose numbers are given by `ndynamicvariables`,

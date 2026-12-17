@@ -72,7 +72,8 @@ function compute_element_of_column_and_layer(nlayers_, solver, cache,
 end
 
 # Level of the refinement of all trees, which must be the same, since the layers of the
-# columns are conforming
+# columns are conforming. Only the number of cells is checked here; the level of every
+# element is checked by `compute_element_index_maps`.
 function refinement_level(mesh::Trixi.P4estMesh)
     ncells = Trixi.ncellsglobal(mesh)
     level = 0

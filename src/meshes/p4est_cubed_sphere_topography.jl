@@ -214,9 +214,8 @@ function column_weight_callback(p8est_ptr::Ptr{p8est_t},
     quad = unsafe_load(quadrant_ptr)
     is_top_tree = ((which_tree + 1) % ctx.num_layers_per_column == 0)
 
-    P4EST_MAXLEVEL = 30
-    quad_len = 1 << (P4EST_MAXLEVEL - quad.level)
-    P4EST_LAST_OFFSET = 1 << P4EST_MAXLEVEL
+    quad_len = 1 << (Trixi.P4EST_MAXLEVEL - quad.level)
+    P4EST_LAST_OFFSET = 1 << Trixi.P4EST_MAXLEVEL
     # The last quadrant of the top tree is the last quadrant of the column of trees in the
     # order of p4est, also for refined trees
     is_last_quadrant = (quad.x + quad_len == P4EST_LAST_OFFSET &&
