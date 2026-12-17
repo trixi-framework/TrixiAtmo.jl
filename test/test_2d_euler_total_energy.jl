@@ -5,7 +5,7 @@ end
 @testitem "Euler total energy 2D: elixir_total_energy_well_balanced" setup=[
     Setup,
     EulerTotalEnergy2D
-] tags=[:euler_total_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_total_energy_well_balanced.jl"),
                         l2=[
@@ -30,7 +30,7 @@ end
 @testitem "Euler total energy 2D: elixir_total_energy_well_balanced with isothermal/Souza fluxes" setup=[
     Setup,
     EulerTotalEnergy2D
-] tags=[:euler_total_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "tests",
                                  "elixir_total_energy_well_balanced.jl"),
                         l2=[
@@ -56,7 +56,7 @@ end
 @testitem "Euler total energy 2D: elixir_total_energy_inertia_gravity_waves" setup=[
     Setup,
     EulerTotalEnergy2D
-] tags=[:euler_total_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_total_energy_inertia_gravity_waves.jl"),
                         l2=[
@@ -80,7 +80,7 @@ end
 @testitem "Euler total energy 2D: elixir_total_energy_warm_bubble" setup=[
     Setup,
     EulerTotalEnergy2D
-] tags=[:euler_total_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_total_energy_warm_bubble.jl"),
                         l2=[
@@ -104,7 +104,7 @@ end
 @testitem "Euler total energy 2D: elixir_total_energy_schaer_mountain" setup=[
     Setup,
     EulerTotalEnergy2D
-] tags=[:euler_total_energy_2d] begin
+] tags=[:euler_1d_2d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "mountain_flow",
                                  "elixir_total_energy_schaer_mountain.jl"),
                         l2=[

@@ -14,7 +14,7 @@
     end
 end
 
-@testitem "Visualization: PlotDataShell" setup=[Setup, Visualization] tags=[:visualization] begin
+@testitem "Visualization: PlotDataShell" setup=[Setup, Visualization] tags=[:misc_part1] begin
     run_baroclinic_instability((2, 2))
     nvisnodes = 5
 
@@ -140,7 +140,7 @@ end
           pd_2.data
 end
 
-@testitem "Visualization: PlotDataShell errors" setup=[Setup] tags=[:visualization] begin
+@testitem "Visualization: PlotDataShell errors" setup=[Setup] tags=[:misc_part1] begin
     # A periodic mesh of a cube has no boundary `:inside` at the bottom of a spherical shell
     equations = CompressibleEulerEquations3D(1.4)
     solver = DGSEM(polydeg = 1, surface_flux = flux_lax_friedrichs)
@@ -167,7 +167,7 @@ end
                                "of each element") PlotDataShell(u_ode, semi)
 end
 
-@testitem "Visualization: PlotDataShell without auxiliary variables" setup=[Setup] tags=[:visualization] begin
+@testitem "Visualization: PlotDataShell without auxiliary variables" setup=[Setup] tags=[:misc_part1] begin
     # For equations without auxiliary variables, `solution_variables(u, equations)` is called
     equations = CompressibleEulerEquations3D(1.4)
     solver = DGSEM(polydeg = 2, surface_flux = flux_lax_friedrichs)
@@ -193,7 +193,7 @@ end
 @testitem "Visualization: triangulation in longitude-latitude" setup=[
     Setup,
     Visualization
-] tags=[:visualization] begin
+] tags=[:misc_part1] begin
     # Signed area of the triangle with vertices `a`, `b`, `c`
     area(a, b, c) = ((b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2])) / 2
 
@@ -359,7 +359,7 @@ end
     @test isequal(pd.mesh_vertices_y, mesh_lines.lat)
 end
 
-@testitem "Visualization: Makie.contourf" setup=[Setup, Visualization] tags=[:visualization] begin
+@testitem "Visualization: Makie.contourf" setup=[Setup, Visualization] tags=[:misc_part1] begin
     using CairoMakie: CairoMakie, Makie
 
     run_baroclinic_instability((2, 2))

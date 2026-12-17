@@ -36,7 +36,10 @@ jobs:
         os:
           - ubuntu-latest
         trixi_test:
-          - serial
+          - euler_1d_2d
+          - euler_3d
+          - shallow_water
+          - misc_part1
           - mpi
           - threaded
           - kernelabstractions
