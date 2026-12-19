@@ -8,11 +8,14 @@ for human readability.
 ## Changes in the v0.2 lifecycle
 
 #### Added
+- `JacobianVerticalTwoSided` and `JacobianVerticalOneSided` support uniformly refined
+  meshes, i.e., a `P4estMeshCubedSphereTopography` with `initial_refinement_level > 0`
+  ([#288]).
 - The variables of the equations are grouped as dynamic variables, moisture variables, and
   turbulence variables, whose numbers are given by `ndynamicvariables`,
   `nmoisturevariables`, and `nturbulencevariables` and whose indices by
   `eachdynamicvariable`, `eachmoisturevariable`, and `eachturbulencevariable`, similar to
-  `nvariables` and `eachvariable` of Trixi.jl.
+  `nvariables` and `eachvariable` of Trixi.jl ([#284]).
 - The `CompressibleEulerTotalEnergyEquations2D` are the compressible Euler equations with
   gravity whose total energy includes the potential energy, so that the energy is conserved
   and gravity enters only the momentum equations. As the other compressible Euler
