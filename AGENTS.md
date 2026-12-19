@@ -120,8 +120,9 @@ particular, do **not** run
   threaded tests),
 - `TRIXI_TEST=all` or `TRIXI_TEST=upstream`,
 - whole test files such as `include("test/test_3d_potential_temperature.jl")`,
-- the special suites `mpi`, `threaded`, and `kernelabstractions`, which relaunch
-  Julia via `mpiexec`, with multiple threads, or with a different threading backend.
+- the special suites `mpi`, `threaded`, `kernelabstractions`, and
+  `kernelabstractions_mpi`, which relaunch Julia via `mpiexec`, with multiple threads,
+  or with a different threading backend.
 
 Instead, run only the individual test items related to the code you changed.
 Tests are isolated `@testitem`s (TestItems.jl) run with TestItemRunner.jl. Test
@@ -139,9 +140,9 @@ and its test group via `tags = [...]`. The value of the environment variable
 `test/runtests.jl`). Each test file has one tag that is its CI group
 (`euler_1d_2d`, `euler_3d`, `shallow_water`, `misc_part1`), plus `upstream` where
 applicable. CI runs all tests on Ubuntu, with one job per group and per special
-suite (`mpi`, `threaded`, `kernelabstractions`), and only `mpi` and `threaded` on
-macOS and Windows (see `.github/workflows/ci.yml`). `TRIXI_TEST=serial` runs all
-groups in one process.
+suite (`mpi`, `threaded`, `kernelabstractions`, `kernelabstractions_mpi`), and only
+`mpi` and `threaded` on macOS and Windows (see `.github/workflows/ci.yml`).
+`TRIXI_TEST=serial` runs all groups in one process.
 
 ### The `run_agents` Julia project
 

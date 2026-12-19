@@ -28,8 +28,10 @@ volume_flux = FluxTurbo(flux_ec, flux_nonconservative_isothermal)
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
 trees_per_cube_face = (20, 13)
+initial_refinement_level = 0
 mesh = P4estMeshCubedSphereTopography(trees_per_cube_face..., EARTH_RADIUS, 30000,
-                                      polydeg = polydeg, initial_refinement_level = 0,
+                                      polydeg = polydeg,
+                                      initial_refinement_level = initial_refinement_level,
                                       keep_columns_together = true)
 
 semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
