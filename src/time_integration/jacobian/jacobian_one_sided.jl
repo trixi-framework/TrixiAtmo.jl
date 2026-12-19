@@ -146,10 +146,12 @@ below are added by a separate kernel, so that no atomic operations are needed.
     The mesh must be refined uniformly (`initial_refinement_level` in
     [`P4estMeshCubedSphereTopography`](@ref) or `P4estMesh`), since the layers of the
     columns must be conforming. For parallel meshes, the columns must be kept on one rank
-    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)). In 2D,
-    the trees of a column must be connected through their faces in the second reference
-    coordinate without rotation, from a boundary at the bottom to a boundary at the top,
-    as in a `P4estMesh` created from the number of trees per dimension, and the mesh must
+    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)).
+    In 2D, the trees of a column must be connected through their faces in the second
+    reference coordinate without rotation, from a boundary at the bottom to a boundary at
+    the top, all columns must have the same number of trees, and the second reference
+    coordinate must point in the positive y-direction (opposite to gravity), as in a
+    `P4estMesh` created from the number of trees per dimension, and the mesh must
     not be parallel, since its partition does not keep the columns on one rank.
 """
 struct JacobianVerticalOneSided{RealT <: Real}

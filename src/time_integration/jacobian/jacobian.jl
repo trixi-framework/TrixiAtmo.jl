@@ -89,7 +89,8 @@ end
 function nlayers(mesh::Trixi.AbstractMesh)
     throw(ArgumentError("the vertical Jacobians require a " *
                         "`P4estMeshCubedSphereTopography` or a two-dimensional " *
-                        "`P4estMesh`"))
+                        "`P4estMesh` * "whose trees form columns with the same " *
+                        "number of layers"))
 end
 end # @muladd
 
