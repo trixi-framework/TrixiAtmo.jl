@@ -88,12 +88,16 @@ end
 
 function nlayers(mesh::Trixi.AbstractMesh)
     throw(ArgumentError("the vertical Jacobians require a " *
-                        "`P4estMeshCubedSphereTopography`"))
+                        "`P4estMeshCubedSphereTopography` or a two-dimensional " *
+                        "`P4estMesh` whose trees form columns with the same " *
+                        "number of layers"))
 end
 end # @muladd
 
 include("jacobian_gpu.jl")
 include("jacobian_3d.jl")
 include("jacobian_3d_gpu.jl")
+include("jacobian_2d.jl")
+include("jacobian_2d_gpu.jl")
 include("jacobian_two_sided.jl")
 include("jacobian_one_sided.jl")

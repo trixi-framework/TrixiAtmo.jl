@@ -33,7 +33,7 @@ end
 # consecutive, with the lowest layer first, and the third coordinate of the quadrants
 # points upwards; other meshes are rejected by `nlayers`, and the ordering is checked by
 # `check_vertical_ordering`. The columns are numbered in the order of their first element.
-function compute_element_index_maps(nlayers_, mesh, solver, cache)
+function compute_element_index_maps(nlayers_, mesh::Trixi.P4estMesh{3}, solver, cache)
     level = refinement_level(mesh)
     nlayers_per_tree = 2^level
     ntree_layers = nlayers_ ÷ nlayers_per_tree
@@ -77,8 +77,9 @@ end
 # column has one element in each layer, the third reference coordinate points outwards
 # (`Ja^3 . x > 0`), and the last nodes (`k = nnodes`) of every element except the top ones
 # coincide with the first nodes (`k = 1`) of the element in the next layer of its column
-function check_vertical_ordering(nlayers_, semi, horizontal_index_of_element,
-                                 vertical_index_of_element)
+function check_vertical_ordering(nlayers_,
+                                 semi::SemidiscretizationHyperbolic{<:Trixi.P4estMesh{3}},
+                                 horizontal_index_of_element, vertical_index_of_element)
     (; solver, equations, cache) = semi
     nnodes_ = nnodes(solver)
     element_of_column_and_layer = compute_element_of_column_and_layer(nlayers_, solver,
@@ -121,7 +122,7 @@ end
 # the unit contravariant direction `nu = Ja^3 / n` of the third reference coordinate,
 # oriented outwards, and `vertical_direction_and_norm[4, ...]` the norm `n = |Ja^3|` of the
 # diagonal similarity transformation `N` of the copies in `jacobian_3d_gpu.jl`
-function compute_vertical_direction_and_norm(semi)
+function compute_vertical_direction_and_norm(semi::SemidiscretizationHyperbolic{<:Trixi.P4estMesh{3}})
     (; solver, cache) = semi
     node_coordinates = Adapt.adapt(Array, semi.cache.elements.node_coordinates)
     contravariant_vectors = Adapt.adapt(Array,
@@ -143,8 +144,9 @@ end
 # Metric factor `n / J` of the vertical operator of every node, with the norm
 # `n = |Ja^3|` of the contravariant vector of the third reference coordinate and the
 # Jacobian `J`, laid out `[column, node, layer]`
-function compute_metric_factor(ncolumns, nlayers_, semi, horizontal_index_of_element,
-                               vertical_index_of_element)
+function compute_metric_factor(ncolumns, nlayers_,
+                               semi::SemidiscretizationHyperbolic{<:Trixi.P4estMesh{3}},
+                               horizontal_index_of_element, vertical_index_of_element)
     (; solver, cache) = semi
     nnodes_ = nnodes(solver)
     contravariant_vectors = Adapt.adapt(Array,
@@ -167,8 +169,9 @@ end
 # Consistent pointwise gravity `g * (nu . r_hat)`, the projection of the gravitational
 # acceleration on the unit contravariant direction `nu` of the third reference coordinate
 # (see `compute_vertical_direction_and_norm`).
-function compute_gravity(ncolumns, nlayers_, semi, horizontal_index_of_element,
-                         vertical_index_of_element)
+function compute_gravity(ncolumns, nlayers_,
+                         semi::SemidiscretizationHyperbolic{<:Trixi.P4estMesh{3}},
+                         horizontal_index_of_element, vertical_index_of_element)
     (; solver, equations, cache) = semi
     nnodes_ = nnodes(solver)
     node_coordinates = Adapt.adapt(Array, semi.cache.elements.node_coordinates)
