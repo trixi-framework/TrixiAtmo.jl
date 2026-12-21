@@ -1,6 +1,7 @@
-# An idealized baroclinic instability test case, using the specialization that combines
-# conservative and nonconservative fluxes in a single kernel, see
-# `Trixi.combine_conservative_and_nonconservative_fluxes`.
+# An idealized baroclinic instability test case, integrated with the linear IMEX method
+# `ARS343` and the vertically implicit Jacobian `JacobianVerticalTwoSided`, using the
+# specialization that combines conservative and nonconservative fluxes in a single kernel,
+# see `Trixi.combine_conservative_and_nonconservative_fluxes`.
 #
 # References:
 # - Paul A. Ullrich, Thomas Melvin, Christiane Jablonowski, Andrew Staniforth (2013)
@@ -62,7 +63,7 @@ analysis_callback = AnalysisCallback(semi, interval = analysis_interval)
 
 alive_callback = AliveCallback(analysis_interval = analysis_interval)
 
-save_solution = SaveSolutionCallback(dt = 100, save_initial_solution = true,
+save_solution = SaveSolutionCallback(dt = SECONDS_PER_DAY / 4, save_initial_solution = true,
                                      save_final_solution = true)
 
 callbacks = CallbackSet(summary_callback,

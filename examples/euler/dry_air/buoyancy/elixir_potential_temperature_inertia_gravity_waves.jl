@@ -17,8 +17,8 @@ equations = CompressibleEulerPotentialTemperatureEquations2D(c_p = 1004,
 # The reference speed of sound can be computed as:
 # cs = sqrt(gamma * R * T0)
 cs = sqrt(equations.gamma * equations.R * 250)
-surface_flux = (FluxLMARS(cs), flux_zero)
-volume_flux = (flux_tec, flux_nonconservative_isothermal)
+surface_flux = flux_lmars_es
+volume_flux = flux_etec_artiano_etal
 polydeg = 3
 solver = DGSEM(polydeg = polydeg, surface_flux = surface_flux,
                volume_integral = VolumeIntegralFluxDifferencing(volume_flux))
@@ -42,6 +42,15 @@ semi = SemidiscretizationHyperbolic(mesh, equations, initial_condition, solver,
                                     boundary_conditions = boundary_conditions,
                                     aux_field = aux_field)
 tspan = (0.0, 1800.0)
+
+# Setting `real_type` allows to change the real number type, e.g., to `Float32`.
+# This is particularly useful when changing the `storage_type` to a GPU array
+# type such as `ROCArray` (AMD) or `CuArray` (NVIDIA CUDA).
+# On such backends, `tuning` selects performance settings of the kernels, e.g.,
+# `Tuning(flux_differencing_kernel = FullSweep())` for the kernel used for the
+# flux differencing volume integral.
+semi = trixi_adapt(semi; real_type = nothing, storage_type = nothing,
+                   tuning = nothing)
 ode = semidiscretize(semi, tspan)
 
 summary_callback = SummaryCallback()
@@ -58,7 +67,7 @@ callbacks = CallbackSet(summary_callback,
 
 # Use a Rosenbrock-W method with the vertically implicit Jacobian, such that the time step
 # is restricted by the horizontal dynamics only. The Jacobian approximates the dissipation of
-# the LMARS flux with the same speed of sound.
+# the LMARS flux with the speed of sound `cs` of the background state.
 jacobian = JacobianVerticalTwoSided(c = cs)
 dt = 2.0
 sol = Trixi.solve(ode, SSPRW32(); dt = dt, callback = callbacks, jacobian = jacobian)

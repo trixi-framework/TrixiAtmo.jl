@@ -31,10 +31,12 @@ end
 ] tags=[:euler_1d_2d] begin
     # The vertical Jacobian of the potential temperature formulation, transformed to the
     # variables of the energy formulation
+    cs = sqrt(1004 / 717 * (1004 - 717) * 250)
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         equations=CompressibleEulerEnergyEquations2D(c_p = 1004, c_v = 717,
                                                                      gravity = EARTH_GRAVITATIONAL_ACCELERATION),
+                        surface_flux=(FluxLMARS(cs), flux_zero),
                         volume_flux=(flux_ranocha, flux_nonconservative_isothermal),
                         l2=[
                             2.3765005094529005e-7,

@@ -9,16 +9,16 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            5.368255311203668e-7,
-                            0.00013168228505753253,
-                            6.980897695308166e-5,
-                            3.700138344836658e-5
+                            1.9339405821677026e-6,
+                            0.00013683965376081811,
+                            7.29177574669148e-5,
+                            4.96882800169264e-5
                         ],
                         linf=[
-                            3.7341484527830815e-6,
-                            0.0005486986388518744,
-                            0.00022641114986136527,
-                            0.00014530934413414798
+                            9.429933027771398e-6,
+                            0.0007028861243760787,
+                            0.00027858379785030096,
+                            0.00019017295556977842
                         ], tspan=(0.0, 1800.0))
     # Ensure that we do not have excessive memory allocations
     # (e.g., from type instabilities). `Trixi.solve!` calls the right-hand side inside the
@@ -81,16 +81,16 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            7.286216582070331e-7,
-                            1.5072472257446273e-5,
-                            3.380399795652459e-5,
-                            5.621541765449051e-5
+                            1.1140634454577314e-6,
+                            2.319417993053967e-5,
+                            0.00011819825965163313,
+                            0.0001736418177258794
                         ],
                         linf=[
-                            2.3767071875013812e-6,
-                            7.741581074327542e-5,
-                            0.0003361813741172398,
-                            0.0002848320504540425
+                            3.12493368270772e-6,
+                            9.342274947954365e-5,
+                            0.0006327892334868549,
+                            0.0004786451538052461
                         ],
                         tspan=(0.0, 10.0), mesh=mesh_refined)
     # Two layers of elements per layer of trees
@@ -152,16 +152,16 @@ end
     @test_trixi_include(joinpath(EXAMPLES_DIR, "buoyancy",
                                  "elixir_potential_temperature_inertia_gravity_waves.jl"),
                         l2=[
-                            5.368255311203668e-7,
-                            0.00013168228505753253,
-                            6.980897695308166e-5,
-                            3.700138344836658e-5
+                            1.9339405821677026e-6,
+                            0.00013683965376081811,
+                            7.29177574669148e-5,
+                            4.96882800169264e-5
                         ],
                         linf=[
-                            3.7341484527830815e-6,
-                            0.0005486986388518744,
-                            0.00022641114986136527,
-                            0.00014530934413414798
+                            9.429933027771398e-6,
+                            0.0007028861243760787,
+                            0.00027858379785030096,
+                            0.00019017295556977842
                         ],
                         tspan=(0.0, 1800.0),
                         jacobian=JacobianVerticalOneSided(c = cs))
@@ -205,6 +205,7 @@ end
                    (;
                     equations = CompressibleEulerEnergyEquations2D(c_p = 1004, c_v = 717,
                                                                    gravity = EARTH_GRAVITATIONAL_ACCELERATION),
+                    surface_flux = (FluxLMARS(cs), flux_zero),
                     volume_flux = (flux_ranocha, flux_nonconservative_isothermal)))
         trixi_include(@__MODULE__,
                       joinpath(EXAMPLES_DIR, "buoyancy",
