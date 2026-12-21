@@ -670,8 +670,8 @@ end
                                                                                        NNODES
                                                                                        }
     column, layer = @index(Global, NTuple)
-    theta_element = MVector{NNODES, eltype(u_vertical)}(undef)
-    dp_drho_theta_element = MVector{NNODES, eltype(u_vertical)}(undef)
+    theta_element = @private eltype(u_vertical) (NNODES,)
+    dp_drho_theta_element = @private eltype(u_vertical) (NNODES,)
 
     fill_jacobian_one_sided_per_element!(schur_element, schur_diagonal, schur_lower,
                                          schur_upper, theta, dp_drho_theta,
@@ -933,8 +933,8 @@ end
                                                                                                    NNODES
                                                                                                    }
     column = @index(Global)
-    x_rho_theta = MMatrix{NNODES - 1, 2, eltype(schur_diagonal)}(undef)
-    x_rho_w = MMatrix{NNODES - 1, 2, eltype(schur_diagonal)}(undef)
+    x_rho_theta = @private eltype(schur_diagonal) (NNODES - 1, 2)
+    x_rho_w = @private eltype(schur_diagonal) (NNODES - 1, 2)
 
     for layer in 1:NLAYERS
         schur_complement_boundary_one_sided_per_element!(schur_diagonal, schur_lower,
@@ -1230,8 +1230,8 @@ end
                                                                                                NNODES
                                                                                                }
     column, layer = @index(Global, NTuple)
-    x_rho_theta = MVector{NNODES - 1, eltype(b)}(undef)
-    x_rho_w = MVector{NNODES - 1, eltype(b)}(undef)
+    x_rho_theta = @private eltype(b) (NNODES - 1,)
+    x_rho_w = @private eltype(b) (NNODES - 1,)
 
     ldiv_interior_forward_one_sided_per_element!(schur_rhs, schur_rhs_lower,
                                                  x_rho_theta, x_rho_w,
@@ -1379,9 +1379,9 @@ end
                                                                                                 NNODES
                                                                                                 }
     column, layer = @index(Global, NTuple)
-    x_rho = MVector{NNODES - 1, eltype(b)}(undef)
-    x_rho_theta = MVector{NNODES - 1, eltype(b)}(undef)
-    x_rho_w = MVector{NNODES - 1, eltype(b)}(undef)
+    x_rho = @private eltype(b) (NNODES - 1,)
+    x_rho_theta = @private eltype(b) (NNODES - 1,)
+    x_rho_w = @private eltype(b) (NNODES - 1,)
 
     ldiv_interior_backward_one_sided_per_element!(b, x_rho, x_rho_theta, x_rho_w,
                                                   schur_rhs, schur_element, gravity,
