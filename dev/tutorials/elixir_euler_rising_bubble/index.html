@@ -69,7 +69,7 @@ u0: 153600-element Vector{Float64}:
 │ save initial solution: ………………………………… yes                                                         │
 │ save final solution: ……………………………………… yes                                                         │
 │ output directory: ……………………………………………… /home/runner/work/TrixiAtmo.jl/TrixiAtmo.jl/docs/out        │
-└──────────────────────────────────────────────────────────────────────────────────────────────────┘</code></pre><p>The time step is selected dynamically from a CFL condition. A moderate CFL number keeps the tutorial run stable while avoiding an unnecessarily small time step.</p><pre id="c-524be0dd"><code class="nohighlight hljs line-numbers"><span class="code-lines"><span class="line"><span class="line-num" aria-hidden="true"></span>stepsize_callback <span class="julia-keyword">=</span> <span class="julia-funcall">StepsizeCallback</span>(cfl <span class="julia-keyword">=</span> <span class="julia-number">0.5</span>)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span>callbacks <span class="julia-keyword">=</span> <span class="julia-funcall">CallbackSet</span>(summary_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        analysis_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        alive_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        save_solution,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        stepsize_callback)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span>callbacks</span></span></code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">SciMLBase.CallbackSet{Tuple{}, Tuple{SciMLBase.DiscreteCallback{typeof(Trixi.summary_callback), typeof(Trixi.summary_callback), Trixi.var&quot;#initialize#SummaryCallback##0&quot;{Bool}, typeof(Trixi.finalize_summary_callback), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.var&quot;#1463#1464&quot;{Int64}, Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.AliveCallback, Trixi.AliveCallback, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.SaveSolutionCallback{Int64, typeof(TrixiAtmo.cons2drypot)}, Trixi.SaveSolutionCallback{Int64, typeof(TrixiAtmo.cons2drypot)}, typeof(Trixi.initialize_save_cb!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.StepsizeCallback{Returns{Float64}, Returns{Float64}}, Trixi.StepsizeCallback{Returns{Float64}, Returns{Float64}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}}}((), (SummaryCallback, SciMLBase.DiscreteCallback{Trixi.var&quot;#1463#1464&quot;{Int64}, Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}(Trixi.var&quot;#1463#1464&quot;{Int64}(1000), Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}(0.0, 0.0, 0, 0.0, 1000, false, &quot;out&quot;, &quot;analysis.dat&quot;, LobattoLegendreAnalyzer{Float64}(polydeg=8), [:l2_error, :linf_error, :entropy_conservation_error], (Trixi.entropy_timederivative,), [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (u_local = [1.816519906499072e223 1.0760979576475395e-306 … 1.2571144589299218e-47 2.319944038402564e242; 9.303505066325256e199 5.0e-323 … 1.7880834e-317 1.2655849671289378e-306; … ; 0.0 5.5560359258019495e180 … 9.9682321e-316 9.9682345e-316; 9.9682159e-316 9.11942254e-316 … 4.4403252028073835e252 2.06640817066e-312;;; 6.4e-323 0.0 … 0.0 9.96825424e-316; 0.0 9.96823804e-316 … 9.96825227e-316 9.267248951198694e242; … ; 1.78023126939468e-307 9.0e-323 … 7.0e-323 0.0; 5.4e-323 0.0 … 0.0 9.9682562e-316;;; 7.502283771162139e252 9.267248951198694e242 … 3.6714209487554225e228 2.319944038402564e242; 2.7738988155460475e257 3.9301944e-317 … 2.1257663646e-314 1.8819462452360298e-22; … ; 0.0 9.96826057e-316 … 9.9682748e-316 0.0; 9.9682586e-316 9.267248951198694e242 … 4.4403252028073835e252 9.96827756e-316;;; 2.2210418348531503e252 2.2210418348531503e252 … 9.96829456e-316 2.864202489056727e161; 2.5933862549481597e161 2.5933862549481597e161 … 3.872746927809837e233 8.2016276e-316; … ; 0.0 0.0 … 0.0 6.9356600851454e-310; 9.96827993e-316 9.9682823e-316 … 9.96829653e-316 8.2046786e-316;;; 6.9356600757012e-310 6.93566008885285e-310 … 6.93566007583166e-310 6.93566010256654e-310; 8.2343945e-316 8.20430313e-316 … 8.20425016e-316 8.20484146e-316; … ; 6.93566008866946e-310 6.93566007728144e-310 … NaN NaN; 8.20473474e-316 8.3014325e-316 … 0.0 NaN;;; 6.93566007882e-310 6.93566007354393e-310 … 6.9356601025462e-310 6.9356601025458e-310; 0.0 8.3142695e-316 … 8.2048304e-316 0.0; … ; 6.93566008983175e-310 NaN … NaN 6.9356600753874e-310; 0.0 -5.80758188292519e303 … 8.487983164e-314 8.316075e-316;;; NaN 6.9356600771192e-310 … NaN NaN; NaN 8.3014744e-316 … 8.2890466e-317 8.7595009e-316; … ; 6.9356600771196e-310 6.9356600771204e-310 … NaN NaN; 8.3016309e-316 8.30149335e-316 … 6.365987373e-314 8.4879832236e-314;;; NaN 6.93566010251713e-310 … 6.93566007524194e-310 6.93566008854377e-310; 2.1219957905e-314 8.20481933e-316 … 8.31569715e-316 8.20477664e-316; … ; NaN NaN … 6.93566009428837e-310 6.9356600781905e-310; 8.61492346e-316 1.6e-322 … 8.20476636e-316 8.30079454e-316;;; NaN 6.9356600781909e-310 … NaN NaN; NaN 8.20540035e-316 … 1.096472536e-315 NaN; … ; 6.93566007662216e-310 6.9356601022863e-310 … NaN 6.93566007365836e-310; 8.3009392e-316 8.2047814e-316 … 9.3022838e-316 8.3010143e-316], u_tmp1 = [6.3659873734e-314 8.69378543e-316 … 8.487983164e-314 1.04391138e-315; NaN 4.8805903192e-313 … 0.0 1.4853970537e-313; … ; 0.0 0.0 … 8.083e-321 0.0; 0.0 NaN … 5.0e-324 0.0;;; 0.0 1.037986626e-315 … 0.0 0.0; 0.0 4.0e-323 … 0.0 0.0; … ; 2.96e-322 5.0e-324 … 0.0 0.0; 6.3e-322 3.16e-322 … NaN 0.0;;; 0.0 0.0 … 1.17883391e-315 NaN; 0.0 0.0 … 0.0 0.0; … ; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 3.3951932687e-313 … 8.8181809e-316 8.8181809e-316; 0.0 0.0 … 4.0e-323 5.0e-324; … ; 9.9702637e-316 9.70803975e-316 … 0.0 1.0e-323; 0.0 0.0 … 0.0 0.0;;; 8.8181809e-316 8.8181809e-316 … 1.2150592e-315 1.215059437e-315; 1.5e-323 5.4e-323 … 8.4879831644e-314 0.0; … ; 4.4e-323 2.0e-323 … 1.2150592e-315 1.21505904e-315; 0.0 0.0 … 1.2150592e-315 0.0], x_local = [8.15e-322 6.93564315257915e-310 … 6.93564315286373e-310 6.93564315291116e-310; 6.93558941371023e-310 6.93564315260287e-310 … 6.93564315288745e-310 6.9356431529349e-310;;; 6.9356431529586e-310 6.93564315300603e-310 … 6.9356431532906e-310 6.93564315333804e-310; 6.9356431529823e-310 6.93564315302974e-310 … 6.9356431533143e-310 6.93564315336175e-310;;; 6.93564315338547e-310 6.9356431534329e-310 … 6.9356431537175e-310 6.9356431537649e-310; 6.9356431534092e-310 6.9356431534566e-310 … 6.9356431537412e-310 6.93564315378863e-310;;; 6.93564315381234e-310 6.93564315385977e-310 … 6.93564315414435e-310 6.9356431541918e-310; 6.93564315383606e-310 6.9356431538835e-310 … 6.93564315416807e-310 6.9356431542155e-310;;; 6.9356431542392e-310 6.93564315428664e-310 … 6.93564315457123e-310 6.93564315461866e-310; 6.93564315426293e-310 6.93564315431036e-310 … 6.93564315459494e-310 6.93564315464237e-310;;; 6.9356431546661e-310 6.9356431547135e-310 … 6.9356431549981e-310 6.93564315504553e-310; 6.9356431546898e-310 6.93564315473723e-310 … 6.9356431550218e-310 6.93564315506924e-310;;; 6.93564315509296e-310 6.9356431551404e-310 … 6.93564315542497e-310 6.9356431554724e-310; 6.93564315511667e-310 6.9356431551641e-310 … 6.9356431554487e-310 6.9356431554961e-310;;; 6.93564315551983e-310 6.93564315556726e-310 … 6.93564315585184e-310 6.93564315589927e-310; 6.93564315554355e-310 6.935643155591e-310 … 6.93564315587556e-310 6.935643155923e-310;;; 6.9356431559467e-310 6.93564315599413e-310 … 6.9356431562787e-310 6.93564315632615e-310; 6.9356431559704e-310 6.93564315601785e-310 … 6.93564315630243e-310 6.93564315634986e-310], x_tmp1 = [8.45e-322 5.0e-324 … 4.4e-323 0.0; 6.93564052007486e-310 4.243991582e-314 … 2.12199579097e-313 5.4e-323;;; 2.54639494916e-313 6.4e-323 … 1.04e-322 0.0; 0.0 2.97079410735e-313 … 4.6683907401e-313 1.14e-322;;; 5.0927898983e-313 1.24e-322 … 1.63e-322 0.0; 0.0 5.5171890565e-313 … 7.2147856893e-313 1.73e-322;;; 7.63918484747e-313 1.83e-322 … 2.2e-322 0.0; 0.0 8.06358400567e-313 … 9.76118063844e-313 2.3e-322;;; 1.018557979663e-312 2.4e-322 … 2.8e-322 1.9810952704452e-310; 0.0 1.060997895483e-312 … 1.9810952704452e-310 2.78134232318013e-309], jacobian_local = [8.0e-322 1.2731974746e-313 … 8.91238232205e-313 1.018557979663e-312; 6.93558779053383e-310 0.0 … 0.0 0.0; … ; 0.0 0.0 … 0.0 0.0; 2.5e-323 5.4e-323 … 2.3e-322 2.6e-322], jacobian_tmp1 = [6.9356528851443e-310 6.9356507408512e-310 … 6.9356507408512e-310 6.9356528851443e-310; 6.9356507408512e-310 6.9356528851443e-310 … 6.9356528851443e-310 6.9356507408512e-310; … ; 6.9356507408512e-310 6.9356528851443e-310 … 6.9356528851443e-310 6.9356507408512e-310; 6.9356528851443e-310 6.9356507408512e-310 … 6.9356507408512e-310 6.9356528851443e-310], aux_local = nothing, aux_tmp1 = nothing)), Trixi.initialize!, SciMLBase.FINALIZE_DEFAULT, Bool[0, 0], nothing, (), true), AliveCallback(alive_interval=100), SaveSolutionCallback(interval=1000), StepsizeCallback(cfl_hyperbolic=Returns{Float64}(0.5), cfl_parabolic=Returns{Float64}(0.0), interval=1)))</code></pre><h2 id="Run-the-simulation"><a class="docs-heading-anchor" href="#Run-the-simulation">Run the simulation</a><a id="Run-the-simulation-1"></a><a class="docs-heading-anchor-permalink" href="#Run-the-simulation" title="Permalink"></a></h2><p>We now run the simulation. The value <code>dt = 1.0</code> is only an initial time-step guess; the actual time step is adjusted by <code>StepsizeCallback</code>.</p><pre id="c-5cdd97d7"><code class="nohighlight hljs line-numbers"><span class="code-lines"><span class="line"><span class="line-num" aria-hidden="true"></span>sol <span class="julia-keyword">=</span> <span class="julia-funcall">solve</span>(ode, <span class="julia-funcall">CarpenterKennedy2N54</span>(williamson_condition <span class="julia-keyword">=</span> <span class="julia-number">false</span>),</span><span class="line"><span class="line-num" aria-hidden="true"></span>            maxiters <span class="julia-keyword">=</span> <span class="julia-number">1.0e7</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            dt <span class="julia-keyword">=</span> <span class="julia-number">1.0</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            save_everystep <span class="julia-keyword">=</span> <span class="julia-number">false</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            callback <span class="julia-keyword">=</span> callbacks)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span><span class="julia-funcall">summary_callback</span>()</span></span></code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘</code></pre><p>The time step is selected dynamically from a CFL condition. A moderate CFL number keeps the tutorial run stable while avoiding an unnecessarily small time step.</p><pre id="c-524be0dd"><code class="nohighlight hljs line-numbers"><span class="code-lines"><span class="line"><span class="line-num" aria-hidden="true"></span>stepsize_callback <span class="julia-keyword">=</span> <span class="julia-funcall">StepsizeCallback</span>(cfl <span class="julia-keyword">=</span> <span class="julia-number">0.5</span>)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span>callbacks <span class="julia-keyword">=</span> <span class="julia-funcall">CallbackSet</span>(summary_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        analysis_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        alive_callback,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        save_solution,</span><span class="line"><span class="line-num" aria-hidden="true"></span>                        stepsize_callback)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span>callbacks</span></span></code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">SciMLBase.CallbackSet{Tuple{}, Tuple{SciMLBase.DiscreteCallback{typeof(Trixi.summary_callback), typeof(Trixi.summary_callback), Trixi.var&quot;#initialize#SummaryCallback##0&quot;{Bool}, typeof(Trixi.finalize_summary_callback), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.var&quot;#1454#1455&quot;{Int64}, Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.AliveCallback, Trixi.AliveCallback, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.SaveSolutionCallback{Int64, typeof(TrixiAtmo.cons2drypot)}, Trixi.SaveSolutionCallback{Int64, typeof(TrixiAtmo.cons2drypot)}, typeof(Trixi.initialize_save_cb!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}, SciMLBase.DiscreteCallback{Trixi.StepsizeCallback{Returns{Float64}, Returns{Float64}}, Trixi.StepsizeCallback{Returns{Float64}, Returns{Float64}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}}}((), (SummaryCallback, SciMLBase.DiscreteCallback{Trixi.var&quot;#1454#1455&quot;{Int64}, Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}, typeof(Trixi.initialize!), typeof(SciMLBase.FINALIZE_DEFAULT), Nothing, Tuple{}}(Trixi.var&quot;#1454#1455&quot;{Int64}(1000), Trixi.AnalysisCallback{Trixi.LobattoLegendreAnalyzer{Float64, 9, SVector{9, Float64}, Matrix{Float64}}, Tuple{typeof(Trixi.entropy_timederivative)}, SVector{6, Float64}, @NamedTuple{u_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 486}, u_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{6}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 270}, x_local::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 162}, x_tmp1::StrideArraysCore.StaticStrideArray{Float64, 3, (1, 2, 3), Tuple{Static.StaticInt{2}, Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}, Static.StaticInt{1}}, 90}, jacobian_local::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{9}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 81}, jacobian_tmp1::StrideArraysCore.StaticStrideArray{Float64, 2, (1, 2), Tuple{Static.StaticInt{9}, Static.StaticInt{5}}, Tuple{Nothing, Nothing}, Tuple{Static.StaticInt{1}, Static.StaticInt{1}}, 45}, aux_local::Nothing, aux_tmp1::Nothing}}(0.0, 0.0, 0, 0.0, 1000, false, &quot;out&quot;, &quot;analysis.dat&quot;, LobattoLegendreAnalyzer{Float64}(polydeg=8), [:l2_error, :linf_error, :entropy_conservation_error], (Trixi.entropy_timederivative,), [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], (u_local = [5.102891762462957e276 1.213885063e-315 … 2.06798274533e-312 1.35828298e-315; 2.121995791e-314 4.6683907401e-313 … 7.4e-323 1.4853970537e-313; … ; 0.0 0.0 … 8.083e-321 0.0; 0.0 1.3526748746936501e-306 … 5.0e-324 0.0;;; 0.0 1.168952994e-315 … 0.0 0.0; 0.0 4.0e-323 … 0.0 0.0; … ; 2.96e-322 5.0e-324 … 0.0 0.0; 6.3e-322 3.16e-322 … 0.0 NaN;;; 0.0 0.0 … 1.36293969e-315 1.549936433202543e-154; 0.0 0.0 … 0.0 0.0; … ; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 6.3659874045e-314 … 1.38769981e-315 1.38769981e-315; 0.0 0.0 … 4.0e-323 5.0e-324; … ; 1.274363757e-315 1.437012697e-315 … 0.0 1.0e-323; 0.0 0.0 … 0.0 0.0;;; 1.38769981e-315 1.38769981e-315 … 1.417616945e-315 1.41761718e-315; 1.5e-323 5.4e-323 … 8.4879831644e-314 0.0; … ; 4.4e-323 2.0e-323 … NaN 1.417616787e-315; 0.0 0.0 … 0.0 0.0;;; 0.0 2.97079410735e-313 … NaN 3.39519326554e-313; 0.0 NaN … 7.515e-321 1.38384317e-315; … ; 1.417617577e-315 1.417617815e-315 … 0.0 0.0; 8.487983164e-314 0.0 … 0.0 0.0;;; NaN 0.0 … 1.309186215e-315 1.41762145e-315; 0.0 0.0 … 1.30710703e-315 3.39519326554e-313; … ; 0.0 0.0 … 6.9200762141332e-310 1.21723388e-315; 0.0 0.0 … 1.41762319e-315 1.31581942e-315;;; 0.0 4.345884680604e-311 … 1.277790518e-315 2.7161582388932e-310; 0.0 4.8891156030913e-311 … 1.277790597e-315 2.7704813311419e-310; … ; 3.25942283563e-311 6.5188057802257e-311 … 1.31308222e-315 2.9334502970488e-310; 3.802653758117e-311 7.0620351485167e-311 … 2.6618351466445e-310 2.98777338929753e-310;;; 1.41762382e-315 3.3680350350385e-310 … 1.308485433e-315 5.6496051167105e-310; 1.69759663297e-313 3.4223581272872e-310 … 6.92007627317126e-310 6.9200762732276e-310; … ; 1.17579023e-315 1.351953565e-315 … 1.31860548e-315 1.952236128004e-312; 1.17579023e-315 1.05e-321 … NaN 1.30849808e-315], u_tmp1 = [1.3e-322 4.0e-323 … 0.0 1.323631193e-315; 3.0e-323 2.121995791e-313 … 2.1e-322 NaN; … ; NaN 2.3e-322 … 8.083e-321 0.0; 2.1e-322 1.3e-322 … 5.0e-324 0.0;;; 0.0 1.26140477e-315 … 0.0 0.0; 0.0 4.0e-323 … 0.0 NaN; … ; NaN 5.0e-324 … 0.0 0.0; 6.3e-322 2.12199579413e-313 … 0.0 2.75859452825e-313;;; 0.0 0.0 … 1.36293969e-315 0.0; 0.0 0.0 … 0.0 NaN; … ; NaN 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 3.16e-322 … 1.28442657e-315 1.28442657e-315; 0.0 0.0 … 4.0e-323 NaN; … ; NaN 1.2924015e-315 … 0.0 1.0e-323; 0.0 0.0 … 0.0 0.0;;; 1.28442657e-315 1.28442657e-315 … 1.38382475e-315 1.38382499e-315; 1.5e-323 5.4e-323 … 8.4879831644e-314 NaN; … ; NaN 2.0e-323 … 1.31154469e-315 1.383824594e-315; 0.0 0.0 … 2.33419537016e-313 0.0], x_local = [0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0], x_tmp1 = [0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0;;; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0], jacobian_local = [0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0; … ; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0], jacobian_tmp1 = [0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0; … ; 0.0 0.0 … 0.0 0.0; 0.0 0.0 … 0.0 0.0], aux_local = nothing, aux_tmp1 = nothing)), Trixi.initialize!, SciMLBase.FINALIZE_DEFAULT, Bool[0, 0], nothing, (), true), AliveCallback(alive_interval=100), SaveSolutionCallback(interval=1000), StepsizeCallback(cfl_hyperbolic=Returns{Float64}(0.5), cfl_parabolic=Returns{Float64}(0.0), interval=1)))</code></pre><h2 id="Run-the-simulation"><a class="docs-heading-anchor" href="#Run-the-simulation">Run the simulation</a><a id="Run-the-simulation-1"></a><a class="docs-heading-anchor-permalink" href="#Run-the-simulation" title="Permalink"></a></h2><p>We now run the simulation. The value <code>dt = 1.0</code> is only an initial time-step guess; the actual time step is adjusted by <code>StepsizeCallback</code>.</p><pre id="c-5cdd97d7"><code class="nohighlight hljs line-numbers"><span class="code-lines"><span class="line"><span class="line-num" aria-hidden="true"></span>sol <span class="julia-keyword">=</span> <span class="julia-funcall">solve</span>(ode, <span class="julia-funcall">CarpenterKennedy2N54</span>(williamson_condition <span class="julia-keyword">=</span> <span class="julia-number">false</span>),</span><span class="line"><span class="line-num" aria-hidden="true"></span>            maxiters <span class="julia-keyword">=</span> <span class="julia-number">1.0e7</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            dt <span class="julia-keyword">=</span> <span class="julia-number">1.0</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            save_everystep <span class="julia-keyword">=</span> <span class="julia-number">false</span>,</span><span class="line"><span class="line-num" aria-hidden="true"></span>            callback <span class="julia-keyword">=</span> callbacks)</span><span class="line"><span class="line-num" aria-hidden="true"></span></span><span class="line"><span class="line-num" aria-hidden="true"></span><span class="julia-funcall">summary_callback</span>()</span></span></code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">
 ████████╗██████╗ ██╗██╗  ██╗██╗
 ╚══██╔══╝██╔══██╗██║╚██╗██╔╝██║
    ██║   ██████╔╝██║ ╚███╔╝ ██║
@@ -177,11 +177,11 @@ u0: 153600-element Vector{Float64}:
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:                  0                run time:       7.62000000e-07 s
+ #timesteps:                  0                run time:       8.31000000e-07 s
  Δt:             1.00000000e+00                └── GC time:    0.00000000e+00 s (0.000%)
  sim. time:      0.00000000e+00 (0.000%)       time/DOF/RHS:          NaN s
                                                PID:                   Inf s
- #DOFs per field:         25600                alloc&#39;d memory:        527.299 MiB
+ #DOFs per field:         25600                alloc&#39;d memory:        358.465 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -190,24 +190,24 @@ u0: 153600-element Vector{Float64}:
  ∑∂S/∂U ⋅ Uₜ :  -1.84841147e-14
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-#timesteps:    100 │ Δt: 8.1291e-02 │ sim. time: 8.1291e+00 (2.032%)   │ run time: 1.9607e+00 s
-#timesteps:    200 │ Δt: 8.1291e-02 │ sim. time: 1.6258e+01 (4.065%)   │ run time: 3.8754e+00 s
-#timesteps:    300 │ Δt: 8.1290e-02 │ sim. time: 2.4387e+01 (6.097%)   │ run time: 5.7910e+00 s
-#timesteps:    400 │ Δt: 8.1290e-02 │ sim. time: 3.2516e+01 (8.129%)   │ run time: 7.7074e+00 s
-#timesteps:    500 │ Δt: 8.1289e-02 │ sim. time: 4.0645e+01 (10.161%)  │ run time: 9.6263e+00 s
-#timesteps:    600 │ Δt: 8.1289e-02 │ sim. time: 4.8774e+01 (12.194%)  │ run time: 1.1549e+01 s
-#timesteps:    700 │ Δt: 8.1289e-02 │ sim. time: 5.6903e+01 (14.226%)  │ run time: 1.3466e+01 s
-#timesteps:    800 │ Δt: 8.1288e-02 │ sim. time: 6.5032e+01 (16.258%)  │ run time: 1.5382e+01 s
-#timesteps:    900 │ Δt: 8.1287e-02 │ sim. time: 7.3161e+01 (18.290%)  │ run time: 1.7303e+01 s
+#timesteps:    100 │ Δt: 8.1291e-02 │ sim. time: 8.1291e+00 (2.032%)   │ run time: 2.1751e+00 s
+#timesteps:    200 │ Δt: 8.1291e-02 │ sim. time: 1.6258e+01 (4.065%)   │ run time: 4.3089e+00 s
+#timesteps:    300 │ Δt: 8.1290e-02 │ sim. time: 2.4387e+01 (6.097%)   │ run time: 6.4277e+00 s
+#timesteps:    400 │ Δt: 8.1290e-02 │ sim. time: 3.2516e+01 (8.129%)   │ run time: 8.5462e+00 s
+#timesteps:    500 │ Δt: 8.1289e-02 │ sim. time: 4.0645e+01 (10.161%)  │ run time: 1.0654e+01 s
+#timesteps:    600 │ Δt: 8.1289e-02 │ sim. time: 4.8774e+01 (12.194%)  │ run time: 1.2804e+01 s
+#timesteps:    700 │ Δt: 8.1289e-02 │ sim. time: 5.6903e+01 (14.226%)  │ run time: 1.4928e+01 s
+#timesteps:    800 │ Δt: 8.1288e-02 │ sim. time: 6.5032e+01 (16.258%)  │ run time: 1.7045e+01 s
+#timesteps:    900 │ Δt: 8.1287e-02 │ sim. time: 7.3161e+01 (18.290%)  │ run time: 1.9166e+01 s
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:               1000                run time:       1.94022240e+01 s
- Δt:             8.12864418e-02                └── GC time:    1.05604734e-01 s (0.544%)
- sim. time:      8.12893091e+01 (20.322%)      time/DOF/RHS:   1.38266117e-07 s
-                                               PID:            1.49923026e-07 s
- #DOFs per field:         25600                alloc&#39;d memory:        240.459 MiB
+ #timesteps:               1000                run time:       2.13972578e+01 s
+ Δt:             8.12864418e-02                └── GC time:    0.00000000e+00 s (0.000%)
+ sim. time:      8.12893091e+01 (20.322%)      time/DOF/RHS:   1.56143036e-07 s
+                                               PID:            1.66228022e-07 s
+ #DOFs per field:         25600                alloc&#39;d memory:        377.894 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -216,24 +216,24 @@ u0: 153600-element Vector{Float64}:
  ∑∂S/∂U ⋅ Uₜ :  -2.16034247e-11
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-#timesteps:   1100 │ Δt: 8.1286e-02 │ sim. time: 8.9418e+01 (22.354%)  │ run time: 2.1107e+01 s
-#timesteps:   1200 │ Δt: 8.1285e-02 │ sim. time: 9.7546e+01 (24.387%)  │ run time: 2.2997e+01 s
-#timesteps:   1300 │ Δt: 8.1286e-02 │ sim. time: 1.0568e+02 (26.419%)  │ run time: 2.4890e+01 s
-#timesteps:   1400 │ Δt: 8.1284e-02 │ sim. time: 1.1380e+02 (28.451%)  │ run time: 2.6781e+01 s
-#timesteps:   1500 │ Δt: 8.1282e-02 │ sim. time: 1.2193e+02 (30.483%)  │ run time: 2.8671e+01 s
-#timesteps:   1600 │ Δt: 8.1282e-02 │ sim. time: 1.3006e+02 (32.515%)  │ run time: 3.0582e+01 s
-#timesteps:   1700 │ Δt: 8.1282e-02 │ sim. time: 1.3819e+02 (34.547%)  │ run time: 3.2515e+01 s
-#timesteps:   1800 │ Δt: 8.1282e-02 │ sim. time: 1.4632e+02 (36.579%)  │ run time: 3.4428e+01 s
-#timesteps:   1900 │ Δt: 8.1282e-02 │ sim. time: 1.5444e+02 (38.611%)  │ run time: 3.6343e+01 s
+#timesteps:   1100 │ Δt: 8.1286e-02 │ sim. time: 8.9418e+01 (22.354%)  │ run time: 2.3413e+01 s
+#timesteps:   1200 │ Δt: 8.1285e-02 │ sim. time: 9.7546e+01 (24.387%)  │ run time: 2.5524e+01 s
+#timesteps:   1300 │ Δt: 8.1286e-02 │ sim. time: 1.0568e+02 (26.419%)  │ run time: 2.7637e+01 s
+#timesteps:   1400 │ Δt: 8.1284e-02 │ sim. time: 1.1380e+02 (28.451%)  │ run time: 2.9729e+01 s
+#timesteps:   1500 │ Δt: 8.1282e-02 │ sim. time: 1.2193e+02 (30.483%)  │ run time: 3.1821e+01 s
+#timesteps:   1600 │ Δt: 8.1282e-02 │ sim. time: 1.3006e+02 (32.515%)  │ run time: 3.3930e+01 s
+#timesteps:   1700 │ Δt: 8.1282e-02 │ sim. time: 1.3819e+02 (34.547%)  │ run time: 3.6061e+01 s
+#timesteps:   1800 │ Δt: 8.1282e-02 │ sim. time: 1.4632e+02 (36.579%)  │ run time: 3.8188e+01 s
+#timesteps:   1900 │ Δt: 8.1282e-02 │ sim. time: 1.5444e+02 (38.611%)  │ run time: 4.0313e+01 s
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:               2000                run time:       3.84637718e+01 s
- Δt:             8.12805730e-02                └── GC time:    1.05604734e-01 s (0.275%)
- sim. time:      1.62572884e+02 (40.643%)      time/DOF/RHS:   1.37686389e-07 s
-                                               PID:            1.48788581e-07 s
- #DOFs per field:         25600                alloc&#39;d memory:        253.590 MiB
+ #timesteps:               2000                run time:       4.25465423e+01 s
+ Δt:             8.12805730e-02                └── GC time:    0.00000000e+00 s (0.000%)
+ sim. time:      1.62572884e+02 (40.643%)      time/DOF/RHS:   1.55462237e-07 s
+                                               PID:            1.65100492e-07 s
+ #DOFs per field:         25600                alloc&#39;d memory:        391.024 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -242,24 +242,24 @@ u0: 153600-element Vector{Float64}:
  ∑∂S/∂U ⋅ Uₜ :  -4.41374541e-11
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-#timesteps:   2100 │ Δt: 8.1280e-02 │ sim. time: 1.7070e+02 (42.675%)  │ run time: 4.0190e+01 s
-#timesteps:   2200 │ Δt: 8.1280e-02 │ sim. time: 1.7883e+02 (44.707%)  │ run time: 4.2109e+01 s
-#timesteps:   2300 │ Δt: 8.1281e-02 │ sim. time: 1.8696e+02 (46.739%)  │ run time: 4.4028e+01 s
-#timesteps:   2400 │ Δt: 8.1280e-02 │ sim. time: 1.9509e+02 (48.771%)  │ run time: 4.5943e+01 s
-#timesteps:   2500 │ Δt: 8.1279e-02 │ sim. time: 2.0321e+02 (50.803%)  │ run time: 4.7866e+01 s
-#timesteps:   2600 │ Δt: 8.1277e-02 │ sim. time: 2.1134e+02 (52.835%)  │ run time: 4.9814e+01 s
-#timesteps:   2700 │ Δt: 8.1277e-02 │ sim. time: 2.1947e+02 (54.867%)  │ run time: 5.1738e+01 s
-#timesteps:   2800 │ Δt: 8.1278e-02 │ sim. time: 2.2760e+02 (56.899%)  │ run time: 5.3653e+01 s
-#timesteps:   2900 │ Δt: 8.1277e-02 │ sim. time: 2.3572e+02 (58.931%)  │ run time: 5.5568e+01 s
+#timesteps:   2100 │ Δt: 8.1280e-02 │ sim. time: 1.7070e+02 (42.675%)  │ run time: 4.4573e+01 s
+#timesteps:   2200 │ Δt: 8.1280e-02 │ sim. time: 1.7883e+02 (44.707%)  │ run time: 4.6686e+01 s
+#timesteps:   2300 │ Δt: 8.1281e-02 │ sim. time: 1.8696e+02 (46.739%)  │ run time: 4.8767e+01 s
+#timesteps:   2400 │ Δt: 8.1280e-02 │ sim. time: 1.9509e+02 (48.771%)  │ run time: 5.0845e+01 s
+#timesteps:   2500 │ Δt: 8.1279e-02 │ sim. time: 2.0321e+02 (50.803%)  │ run time: 5.2952e+01 s
+#timesteps:   2600 │ Δt: 8.1277e-02 │ sim. time: 2.1134e+02 (52.835%)  │ run time: 5.5065e+01 s
+#timesteps:   2700 │ Δt: 8.1277e-02 │ sim. time: 2.1947e+02 (54.867%)  │ run time: 5.7167e+01 s
+#timesteps:   2800 │ Δt: 8.1278e-02 │ sim. time: 2.2760e+02 (56.899%)  │ run time: 5.9273e+01 s
+#timesteps:   2900 │ Δt: 8.1277e-02 │ sim. time: 2.3572e+02 (58.931%)  │ run time: 6.1373e+01 s
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:               3000                run time:       5.76906574e+01 s
- Δt:             8.12753553e-02                └── GC time:    1.05604734e-01 s (0.183%)
- sim. time:      2.43851732e+02 (60.963%)      time/DOF/RHS:   1.38641862e-07 s
-                                               PID:            1.50081879e-07 s
- #DOFs per field:         25600                alloc&#39;d memory:        266.775 MiB
+ #timesteps:               3000                run time:       6.35872414e+01 s
+ Δt:             8.12753553e-02                └── GC time:    0.00000000e+00 s (0.000%)
+ sim. time:      2.43851732e+02 (60.963%)      time/DOF/RHS:   1.54816882e-07 s
+                                               PID:            1.64249842e-07 s
+ #DOFs per field:         25600                alloc&#39;d memory:        404.209 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -268,24 +268,24 @@ u0: 153600-element Vector{Float64}:
  ∑∂S/∂U ⋅ Uₜ :  -1.35094529e-10
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-#timesteps:   3100 │ Δt: 8.1275e-02 │ sim. time: 2.5198e+02 (62.995%)  │ run time: 5.9419e+01 s
-#timesteps:   3200 │ Δt: 8.1275e-02 │ sim. time: 2.6011e+02 (65.027%)  │ run time: 6.1336e+01 s
-#timesteps:   3300 │ Δt: 8.1274e-02 │ sim. time: 2.6823e+02 (67.059%)  │ run time: 6.3254e+01 s
-#timesteps:   3400 │ Δt: 8.1276e-02 │ sim. time: 2.7636e+02 (69.090%)  │ run time: 6.5177e+01 s
-#timesteps:   3500 │ Δt: 8.1276e-02 │ sim. time: 2.8449e+02 (71.122%)  │ run time: 6.7111e+01 s
-#timesteps:   3600 │ Δt: 8.1275e-02 │ sim. time: 2.9262e+02 (73.154%)  │ run time: 6.9043e+01 s
-#timesteps:   3700 │ Δt: 8.1274e-02 │ sim. time: 3.0074e+02 (75.186%)  │ run time: 7.0968e+01 s
-#timesteps:   3800 │ Δt: 8.1273e-02 │ sim. time: 3.0887e+02 (77.218%)  │ run time: 7.2885e+01 s
-#timesteps:   3900 │ Δt: 8.1273e-02 │ sim. time: 3.1700e+02 (79.250%)  │ run time: 7.4808e+01 s
+#timesteps:   3100 │ Δt: 8.1275e-02 │ sim. time: 2.5198e+02 (62.995%)  │ run time: 6.5576e+01 s
+#timesteps:   3200 │ Δt: 8.1275e-02 │ sim. time: 2.6011e+02 (65.027%)  │ run time: 6.7665e+01 s
+#timesteps:   3300 │ Δt: 8.1274e-02 │ sim. time: 2.6823e+02 (67.059%)  │ run time: 6.9746e+01 s
+#timesteps:   3400 │ Δt: 8.1276e-02 │ sim. time: 2.7636e+02 (69.090%)  │ run time: 7.1845e+01 s
+#timesteps:   3500 │ Δt: 8.1276e-02 │ sim. time: 2.8449e+02 (71.122%)  │ run time: 7.3943e+01 s
+#timesteps:   3600 │ Δt: 8.1275e-02 │ sim. time: 2.9262e+02 (73.154%)  │ run time: 7.6058e+01 s
+#timesteps:   3700 │ Δt: 8.1274e-02 │ sim. time: 3.0074e+02 (75.186%)  │ run time: 7.8145e+01 s
+#timesteps:   3800 │ Δt: 8.1273e-02 │ sim. time: 3.0887e+02 (77.218%)  │ run time: 8.0250e+01 s
+#timesteps:   3900 │ Δt: 8.1273e-02 │ sim. time: 3.1700e+02 (79.250%)  │ run time: 8.2361e+01 s
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:               4000                run time:       7.69273265e+01 s
- Δt:             8.12729829e-02                └── GC time:    1.05604734e-01 s (0.137%)
- sim. time:      3.25126215e+02 (81.282%)      time/DOF/RHS:   1.38682209e-07 s
-                                               PID:            1.50158158e-07 s
- #DOFs per field:         25600                alloc&#39;d memory:        279.906 MiB
+ #timesteps:               4000                run time:       8.45896067e+01 s
+ Δt:             8.12729829e-02                └── GC time:    0.00000000e+00 s (0.000%)
+ sim. time:      3.25126215e+02 (81.282%)      time/DOF/RHS:   1.54728475e-07 s
+                                               PID:            1.63951931e-07 s
+ #DOFs per field:         25600                alloc&#39;d memory:        417.340 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -294,24 +294,24 @@ u0: 153600-element Vector{Float64}:
  ∑∂S/∂U ⋅ Uₜ :  -4.35071818e-10
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-#timesteps:   4100 │ Δt: 8.1274e-02 │ sim. time: 3.3325e+02 (83.313%)  │ run time: 7.8652e+01 s
-#timesteps:   4200 │ Δt: 8.1271e-02 │ sim. time: 3.4138e+02 (85.345%)  │ run time: 8.0562e+01 s
-#timesteps:   4300 │ Δt: 8.1271e-02 │ sim. time: 3.4951e+02 (87.377%)  │ run time: 8.2462e+01 s
-#timesteps:   4400 │ Δt: 8.1271e-02 │ sim. time: 3.5764e+02 (89.409%)  │ run time: 8.4365e+01 s
-#timesteps:   4500 │ Δt: 8.1272e-02 │ sim. time: 3.6576e+02 (91.441%)  │ run time: 8.6260e+01 s
-#timesteps:   4600 │ Δt: 8.1270e-02 │ sim. time: 3.7389e+02 (93.472%)  │ run time: 8.8162e+01 s
-#timesteps:   4700 │ Δt: 8.1270e-02 │ sim. time: 3.8202e+02 (95.504%)  │ run time: 9.0059e+01 s
-#timesteps:   4800 │ Δt: 8.1269e-02 │ sim. time: 3.9014e+02 (97.536%)  │ run time: 9.1950e+01 s
-#timesteps:   4900 │ Δt: 8.1270e-02 │ sim. time: 3.9827e+02 (99.568%)  │ run time: 9.3851e+01 s
+#timesteps:   4100 │ Δt: 8.1274e-02 │ sim. time: 3.3325e+02 (83.313%)  │ run time: 8.6621e+01 s
+#timesteps:   4200 │ Δt: 8.1271e-02 │ sim. time: 3.4138e+02 (85.345%)  │ run time: 8.8737e+01 s
+#timesteps:   4300 │ Δt: 8.1271e-02 │ sim. time: 3.4951e+02 (87.377%)  │ run time: 9.0846e+01 s
+#timesteps:   4400 │ Δt: 8.1271e-02 │ sim. time: 3.5764e+02 (89.409%)  │ run time: 9.2965e+01 s
+#timesteps:   4500 │ Δt: 8.1272e-02 │ sim. time: 3.6576e+02 (91.441%)  │ run time: 9.5086e+01 s
+#timesteps:   4600 │ Δt: 8.1270e-02 │ sim. time: 3.7389e+02 (93.472%)  │ run time: 9.7199e+01 s
+#timesteps:   4700 │ Δt: 8.1270e-02 │ sim. time: 3.8202e+02 (95.504%)  │ run time: 9.9306e+01 s
+#timesteps:   4800 │ Δt: 8.1269e-02 │ sim. time: 3.9014e+02 (97.536%)  │ run time: 1.0143e+02 s
+#timesteps:   4900 │ Δt: 8.1270e-02 │ sim. time: 3.9827e+02 (99.568%)  │ run time: 1.0354e+02 s
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
  Simulation running &#39;CompressibleMoistEulerEquations2D&#39; with DGSEM(polydeg=4)
 ────────────────────────────────────────────────────────────────────────────────────────────────────
- #timesteps:               4922                run time:       9.44762431e+01 s
- Δt:             2.30230462e-02                └── GC time:    1.05604734e-01 s (0.112%)
- sim. time:      4.00000000e+02 (100.000%)     time/DOF/RHS:   1.37664567e-07 s
-                                               PID:            1.48561449e-07 s
- #DOFs per field:         25600                alloc&#39;d memory:        293.144 MiB
+ #timesteps:               4922                run time:       1.04116940e+02 s
+ Δt:             2.30230462e-02                └── GC time:    0.00000000e+00 s (0.000%)
+ sim. time:      4.00000000e+02 (100.000%)     time/DOF/RHS:   1.55592383e-07 s
+                                               PID:            1.65324543e-07 s
+ #DOFs per field:         25600                alloc&#39;d memory:        430.578 MiB
  #elements:                1024                device memory:           0.000 MiB
 
  Variable:       rho              rho_v1           rho_v2           rho_E            rho_qv           rho_ql
@@ -328,30 +328,30 @@ Trixi.jl simulation finished.  Final time: 400.0  Time steps: 4922 (accepted), 4
 ──────────────────────────────────────────────────────────────────────────────────────
 <span class="sgr1">                                            Time                   Allocations        </span>
                                    ──────────────────────    ────────────────────────
-        Tot / % measured:              95.7s / 93.0%              112MiB / 67.6%
+        Tot / % measured:               105s / 95.1%              112MiB / 67.6%
  ────────────────────────────────  ──────────────────────    ────────────────────────
  Section                   ncalls    time    %tot     avg      alloc    %tot      avg
 ──────────────────────────────────────────────────────────────────────────────────────
- rhs_hyperbolic!            24.6k   87.1s   97.8%  3.54ms    2.59KiB    0.0%    0.11B
- ├─ volume integral         24.6k   75.5s   84.8%  3.07ms          ∅       ∅        ∅
- ├─ interface flux          24.6k   4.33s    4.9%   176μs          ∅       ∅        ∅
- ├─ prolong2interfaces      24.6k   1.95s    2.2%  79.0μs          ∅       ∅        ∅
- ├─ source terms            24.6k   1.91s    2.1%  77.5μs          ∅       ∅        ∅
- ├─ surface integral        24.6k   1.78s    2.0%  72.4μs          ∅       ∅        ∅
- ├─ Jacobian                24.6k   1.08s    1.2%  43.9μs          ∅       ∅        ∅
+ rhs_hyperbolic!            24.6k   97.9s   97.6%  3.98ms    2.59KiB    0.0%    0.11B
+ ├─ volume integral         24.6k   86.1s   85.9%  3.50ms          ∅       ∅        ∅
+ ├─ interface flux          24.6k   5.80s    5.8%   236μs          ∅       ∅        ∅
+ ├─ surface integral        24.6k   1.65s    1.7%  67.2μs          ∅       ∅        ∅
+ ├─ prolong2interfaces      24.6k   1.65s    1.6%  67.1μs          ∅       ∅        ∅
+ ├─ source terms            24.6k   1.32s    1.3%  53.5μs          ∅       ∅        ∅
+ ├─ Jacobian                24.6k   819ms    0.8%  33.3μs          ∅       ∅        ∅
  ├─ boundary flux           24.6k   395ms    0.4%  16.1μs          ∅       ∅        ∅
- ├─ ~rhs_hyperbolic!~       24.6k  59.4ms    0.1%  2.41μs    2.59KiB    0.0%    0.11B
- ├─ prolong2boundaries      24.6k  47.3ms    0.1%  1.92μs          ∅       ∅        ∅
- ├─ prolong2mortars         24.6k  5.51ms    0.0%   224ns          ∅       ∅        ∅
- └─ mortar flux             24.6k  4.27ms    0.0%   174ns          ∅       ∅        ∅
- calculate dt               4.92k   1.58s    1.8%   322μs          ∅       ∅        ∅
- analyze solution               6   291ms    0.3%  48.4ms    53.0MiB   70.3%  8.84MiB
- I/O                            7  61.8ms    0.1%  8.83ms    22.4MiB   29.7%  3.19MiB
- ├─ save solution               6  54.2ms    0.1%  9.03ms    22.3MiB   29.6%  3.72MiB
- ├─ ~I/O~                       7  7.64ms    0.0%  1.09ms    8.38KiB    0.0%  1.20KiB
- ├─ get element variables       6  3.27μs    0.0%   545ns          ∅       ∅        ∅
- ├─ save mesh                   6  1.86μs    0.0%   310ns          ∅       ∅        ∅
- └─ get node variables          6  1.68μs    0.0%   280ns          ∅       ∅        ∅
+ ├─ ~rhs_hyperbolic!~       24.6k  51.4ms    0.1%  2.09μs    2.59KiB    0.0%    0.11B
+ ├─ prolong2boundaries      24.6k  43.0ms    0.0%  1.75μs          ∅       ∅        ∅
+ ├─ prolong2mortars         24.6k  6.13ms    0.0%   249ns          ∅       ∅        ∅
+ └─ mortar flux             24.6k  3.70ms    0.0%   150ns          ∅       ∅        ∅
+ calculate dt               4.92k   2.08s    2.1%   422μs          ∅       ∅        ∅
+ analyze solution               6   213ms    0.2%  35.4ms    53.0MiB   70.3%  8.84MiB
+ I/O                            7  66.6ms    0.1%  9.51ms    22.4MiB   29.7%  3.19MiB
+ ├─ save solution               6  58.9ms    0.1%  9.82ms    22.4MiB   29.6%  3.73MiB
+ ├─ ~I/O~                       7  7.66ms    0.0%  1.09ms    8.38KiB    0.0%  1.20KiB
+ ├─ get element variables       6  2.94μs    0.0%   491ns          ∅       ∅        ∅
+ ├─ save mesh                   6  1.89μs    0.0%   316ns          ∅       ∅        ∅
+ └─ get node variables          6  1.52μs    0.0%   254ns          ∅       ∅        ∅
 ──────────────────────────────────────────────────────────────────────────────────────
 
 
@@ -359,31 +359,31 @@ Trixi.jl simulation finished.  Final time: 400.0  Time steps: 4922 (accepted), 4
 ──────────────────────────────────────────────────────────────────────────────────────
 <span class="sgr1">                                            Time                   Allocations        </span>
                                    ──────────────────────    ────────────────────────
-        Tot / % measured:              96.8s / 92.0%              178MiB / 42.5%
+        Tot / % measured:               107s / 94.0%              178MiB / 42.4%
  ────────────────────────────────  ──────────────────────    ────────────────────────
  Section                   ncalls    time    %tot     avg      alloc    %tot      avg
 ──────────────────────────────────────────────────────────────────────────────────────
- rhs_hyperbolic!            24.6k   87.1s   97.8%  3.54ms    2.59KiB    0.0%    0.11B
- ├─ volume integral         24.6k   75.5s   84.8%  3.07ms          ∅       ∅        ∅
- ├─ interface flux          24.6k   4.33s    4.9%   176μs          ∅       ∅        ∅
- ├─ prolong2interfaces      24.6k   1.95s    2.2%  79.0μs          ∅       ∅        ∅
- ├─ source terms            24.6k   1.91s    2.1%  77.5μs          ∅       ∅        ∅
- ├─ surface integral        24.6k   1.78s    2.0%  72.4μs          ∅       ∅        ∅
- ├─ Jacobian                24.6k   1.08s    1.2%  43.9μs          ∅       ∅        ∅
+ rhs_hyperbolic!            24.6k   97.9s   97.6%  3.98ms    2.59KiB    0.0%    0.11B
+ ├─ volume integral         24.6k   86.1s   85.9%  3.50ms          ∅       ∅        ∅
+ ├─ interface flux          24.6k   5.80s    5.8%   236μs          ∅       ∅        ∅
+ ├─ surface integral        24.6k   1.65s    1.7%  67.2μs          ∅       ∅        ∅
+ ├─ prolong2interfaces      24.6k   1.65s    1.6%  67.1μs          ∅       ∅        ∅
+ ├─ source terms            24.6k   1.32s    1.3%  53.5μs          ∅       ∅        ∅
+ ├─ Jacobian                24.6k   819ms    0.8%  33.3μs          ∅       ∅        ∅
  ├─ boundary flux           24.6k   395ms    0.4%  16.1μs          ∅       ∅        ∅
- ├─ ~rhs_hyperbolic!~       24.6k  59.4ms    0.1%  2.41μs    2.59KiB    0.0%    0.11B
- ├─ prolong2boundaries      24.6k  47.3ms    0.1%  1.92μs          ∅       ∅        ∅
- ├─ prolong2mortars         24.6k  5.51ms    0.0%   224ns          ∅       ∅        ∅
- └─ mortar flux             24.6k  4.27ms    0.0%   174ns          ∅       ∅        ∅
- calculate dt               4.92k   1.58s    1.8%   322μs          ∅       ∅        ∅
- analyze solution               6   291ms    0.3%  48.4ms    53.0MiB   70.3%  8.84MiB
- I/O                            7  61.8ms    0.1%  8.83ms    22.4MiB   29.7%  3.19MiB
- ├─ save solution               6  54.2ms    0.1%  9.03ms    22.3MiB   29.6%  3.72MiB
- ├─ ~I/O~                       7  7.64ms    0.0%  1.09ms    8.38KiB    0.0%  1.20KiB
- ├─ get element variables       6  3.27μs    0.0%   545ns          ∅       ∅        ∅
- ├─ save mesh                   6  1.86μs    0.0%   310ns          ∅       ∅        ∅
- └─ get node variables          6  1.68μs    0.0%   280ns          ∅       ∅        ∅
-──────────────────────────────────────────────────────────────────────────────────────</code></pre><h2 id="Expected-behavior"><a class="docs-heading-anchor" href="#Expected-behavior">Expected behavior</a><a id="Expected-behavior-1"></a><a class="docs-heading-anchor-permalink" href="#Expected-behavior" title="Permalink"></a></h2><p>Since the perturbation is warmer than the surrounding air, it is less dense and should rise under gravity. As the solution develops, the bubble should move upward and begin to deform.</p><p>This kind of test is a standard atmospheric benchmark because it checks how well the method handles buoyancy, gravity, compressibility, and the spatial discretization all at once.</p><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../introduction/">« Introduction</a><a class="docs-footer-nextpage" href="../../reference/">Reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 21 December 2026 13:09">Monday 21 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div><div class="ref-tips" hidden><div class="ref-tip" data-for="../../reference/#Trixi.FluxLMARS-Tuple{Any, Any, Any, Any, AbstractVector, CompressibleEulerEnergyEquations3D}"><code class="ref-tip-sig nohighlight"><span class="julia-funcall">FluxLMARS</span>(c)(u_ll, u_rr, aux_ll, aux_rr, normal_direction<span class="julia-operator">::</span><span class="julia-type">AbstractVector</span>,
+ ├─ ~rhs_hyperbolic!~       24.6k  51.4ms    0.1%  2.09μs    2.59KiB    0.0%    0.11B
+ ├─ prolong2boundaries      24.6k  43.0ms    0.0%  1.75μs          ∅       ∅        ∅
+ ├─ prolong2mortars         24.6k  6.13ms    0.0%   249ns          ∅       ∅        ∅
+ └─ mortar flux             24.6k  3.70ms    0.0%   150ns          ∅       ∅        ∅
+ calculate dt               4.92k   2.08s    2.1%   422μs          ∅       ∅        ∅
+ analyze solution               6   213ms    0.2%  35.4ms    53.0MiB   70.3%  8.84MiB
+ I/O                            7  66.6ms    0.1%  9.51ms    22.4MiB   29.7%  3.19MiB
+ ├─ save solution               6  58.9ms    0.1%  9.82ms    22.4MiB   29.6%  3.73MiB
+ ├─ ~I/O~                       7  7.66ms    0.0%  1.09ms    8.38KiB    0.0%  1.20KiB
+ ├─ get element variables       6  2.94μs    0.0%   491ns          ∅       ∅        ∅
+ ├─ save mesh                   6  1.89μs    0.0%   316ns          ∅       ∅        ∅
+ └─ get node variables          6  1.52μs    0.0%   254ns          ∅       ∅        ∅
+──────────────────────────────────────────────────────────────────────────────────────</code></pre><h2 id="Expected-behavior"><a class="docs-heading-anchor" href="#Expected-behavior">Expected behavior</a><a id="Expected-behavior-1"></a><a class="docs-heading-anchor-permalink" href="#Expected-behavior" title="Permalink"></a></h2><p>Since the perturbation is warmer than the surrounding air, it is less dense and should rise under gravity. As the solution develops, the bubble should move upward and begin to deform.</p><p>This kind of test is a standard atmospheric benchmark because it checks how well the method handles buoyancy, gravity, compressibility, and the spatial discretization all at once.</p><hr/><p><em>This page was generated using <a href="https://github.com/fredrikekre/Literate.jl">Literate.jl</a>.</em></p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../introduction/">« Introduction</a><a class="docs-footer-nextpage" href="../../reference/">Reference »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 21 December 2026 18:33">Monday 21 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div><div class="ref-tips" hidden><div class="ref-tip" data-for="../../reference/#Trixi.FluxLMARS-Tuple{Any, Any, Any, Any, AbstractVector, CompressibleEulerEnergyEquations3D}"><code class="ref-tip-sig nohighlight"><span class="julia-funcall">FluxLMARS</span>(c)(u_ll, u_rr, aux_ll, aux_rr, normal_direction<span class="julia-operator">::</span><span class="julia-type">AbstractVector</span>,
              equations<span class="julia-operator">::</span><span class="julia-type">CompressibleEulerEnergyEquations3D</span>)</code><p class="ref-tip-brief">Low Mach number approximate Riemann solver (LMARS) for atmospheric flows using an estimate c of the speed of sound.</p></div><div class="ref-tip" data-for="../../reference/#Trixi.FluxLMARS-Tuple{Any, Any, Any, Any, AbstractVector, CompressibleEulerTotalEnergyEquations2D}"><code class="ref-tip-sig nohighlight"><span class="julia-funcall">FluxLMARS</span>(c)(u_ll, u_rr, aux_ll, aux_rr, normal_direction<span class="julia-operator">::</span><span class="julia-type">AbstractVector</span>,
              equations<span class="julia-operator">::</span><span class="julia-type">CompressibleEulerTotalEnergyEquations2D</span>)</code><p class="ref-tip-brief">Low Mach number approximate Riemann solver (LMARS) for atmospheric flows using an estimate c of the speed of sound.</p></div><div class="ref-tip" data-for="../../reference/#Trixi.flux_chandrashekar-Tuple{Any, Any, Any, Any, AbstractVector, CompressibleEulerEnergyEquations3D}"><code class="ref-tip-sig nohighlight"><span class="julia-funcall">flux_chandrashekar</span>(u_ll, u_rr, aux_ll, aux_rr, normal_direction<span class="julia-operator">::</span><span class="julia-type">AbstractVector</span>, equations<span class="julia-operator">::</span><span class="julia-type">CompressibleEulerEnergyEquations3D</span>)</code><p class="ref-tip-brief">Entropy conserving two-point flux by</p></div><div class="ref-tip" data-for="../../reference/#Trixi.flux_chandrashekar-Tuple{Any, Any, Any, Any, AbstractVector, CompressibleEulerTotalEnergyEquations2D}"><code class="ref-tip-sig nohighlight"><span class="julia-funcall">flux_chandrashekar</span>(u_ll, u_rr, aux_ll, aux_rr, normal_direction<span class="julia-operator">::</span><span class="julia-type">AbstractVector</span>,
                    equations<span class="julia-operator">::</span><span class="julia-type">CompressibleEulerTotalEnergyEquations2D</span>)</code><p class="ref-tip-brief">Entropy conserving two-point flux by</p></div><div class="ref-tip" data-for="../../reference/#TrixiAtmo.EARTH_GRAVITATIONAL_ACCELERATION"><code class="ref-tip-sig nohighlight">EARTH_GRAVITATIONAL_ACCELERATION</code><p class="ref-tip-brief">Gravitational acceleration at the surface of the Earth.</p></div></div></body></html>
