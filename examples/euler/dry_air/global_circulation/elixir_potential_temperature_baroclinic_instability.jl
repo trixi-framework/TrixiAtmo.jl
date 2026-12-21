@@ -61,7 +61,7 @@ analysis_callback = AnalysisCallback(semi, interval = analysis_interval)
 
 alive_callback = AliveCallback(analysis_interval = analysis_interval)
 
-save_solution = SaveSolutionCallback(dt = 100, save_initial_solution = true,
+save_solution = SaveSolutionCallback(dt = SECONDS_PER_DAY / 4, save_initial_solution = true,
                                      save_final_solution = true)
 
 callbacks = CallbackSet(summary_callback,

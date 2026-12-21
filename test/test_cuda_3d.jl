@@ -2,14 +2,14 @@
     EXAMPLES_DIR = joinpath(examples_dir(), "euler", "dry_air", "global_circulation")
 end
 
-@testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability_turbo Float64 / CUDA" setup=[
+@testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability_imex Float64 / CUDA" setup=[
     Setup,
     CUDA3DExamples
 ] tags=[:CUDA] begin
     # Using CUDA inside the testitem since otherwise the bindings are hidden by the anonymous modules
     using CUDA
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                                 "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                         # Expected errors similar to reference on CPU
                         l2=[
                             0.003042189208693498,
@@ -53,14 +53,14 @@ end
     @test all(isfinite, du_ode)
 end
 
-@testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability_turbo Float32 / CUDA" setup=[
+@testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability_imex Float32 / CUDA" setup=[
     Setup,
     CUDA3DExamples
 ] tags=[:CUDA] begin
     # Using CUDA inside the testitem since otherwise the bindings are hidden by the anonymous modules
     using CUDA
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                                 "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                         l2=Float32[0.0030434907,
                                    0.066690765,
                                    0.06750743,

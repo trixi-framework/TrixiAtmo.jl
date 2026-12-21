@@ -448,7 +448,7 @@ end
 ] tags=[:euler_3d] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
     u_ode_specialized = copy(sol.u[end])
 
@@ -456,7 +456,7 @@ end
     # SIMD-vectorized flux differencing volume integral selected by `FluxTurbo`.
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   volume_flux = flux_kennedy_gruber_souza_etal,
                   tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
     u_ode_combined = copy(sol.u[end])
@@ -464,7 +464,7 @@ end
     # Standard implementation with tuples of conservative and nonconservative fluxes
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   surface_flux = (FluxLMARS(340), flux_zero),
                   volume_flux = (flux_kennedy_gruber, flux_nonconservative_souza_etal),
                   tspan = (0.0, 100.0), trees_per_cube_face = (2, 2))
@@ -480,12 +480,12 @@ end
     @test_allocations(TrixiAtmo.Trixi.rhs_hyperbolic!, semi, sol, 100)
 end
 
-@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability_turbo (Float32)" setup=[
+@testitem "Euler potential temperature 3D: elixir_potential_temperature_baroclinic_instability_imex (Float32)" setup=[
     Setup,
     EulerPotentialTemperature3D
 ] tags=[:euler_3d] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR, "global_circulation",
-                                 "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                                 "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                         l2=Float32[0.0030434907,
                                    0.066690765,
                                    0.06750743,

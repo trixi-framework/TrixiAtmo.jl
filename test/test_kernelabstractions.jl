@@ -66,12 +66,12 @@ end
     end
 end
 
-@testitem "KernelAbstractions CPU 3D: elixir_potential_temperature_baroclinic_instability_turbo native" setup=[
+@testitem "KernelAbstractions CPU 3D: elixir_potential_temperature_baroclinic_instability_imex native" setup=[
     Setup,
     KernelAbstractionsExamples
 ] tags=[:kernelabstractions] begin
     @test_trixi_include(joinpath(EXAMPLES_DIR,
-                                 "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                                 "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                         # Expected errors are exactly the same as with CUDA, see
                         # `test_cuda_3d.jl`
                         l2=[

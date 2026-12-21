@@ -12,7 +12,7 @@ end
     # so both time integrators yield the same solution up to round-off errors.
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 10.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     # Explicit time step restricted by the vertical acoustic waves
@@ -51,7 +51,7 @@ end
     # otherwise, both methods use different time steps and their solutions differ.
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 3.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     save_solution = SaveSolutionCallback(dt = 0.75, save_initial_solution = false,
@@ -80,7 +80,7 @@ end
     t_start = 1.0e5
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (t_start, t_start + 2.0), trees_per_cube_face = (2, 2),
                   real_type = Float32, sol = nothing)
     @test eltype(ode.u0) == Float32
@@ -97,7 +97,7 @@ end
 @testitem "Time integration: SSPRW32 resize!" setup=[Setup, TimeIntegration] tags=[:misc_part1] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 1.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     # Resizing the integrator, e.g., for AMR, resizes all vectors of the same length as `u`
@@ -117,7 +117,7 @@ end
     # stages divide by `dt` and must be skipped, such that the solution does not change.
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 0.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     # As for the time integrators of Trixi.jl, the `SaveSolutionCallback` with `dt` does
@@ -155,7 +155,7 @@ end
     # their explicit parts
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 10.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     for alg in (ARK2(), ARS232(), ARS343())
@@ -181,7 +181,7 @@ end
 @testitem "Time integration: linear IMEX resize!" setup=[Setup, TimeIntegration] tags=[:misc_part1] begin
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 1.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     # Resizing the integrator, e.g., for AMR, resizes all vectors of the same length as `u`
@@ -206,7 +206,7 @@ end
     # stages divide by `dt` and must be skipped, such that the solution does not change.
     trixi_include(@__MODULE__,
                   joinpath(EXAMPLES_DIR, "global_circulation",
-                           "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
+                           "elixir_potential_temperature_baroclinic_instability_imex.jl"),
                   tspan = (0.0, 0.0), trees_per_cube_face = (2, 2), sol = nothing)
 
     sol = Trixi.solve(ode, ARS232(); dt = 0.5,
