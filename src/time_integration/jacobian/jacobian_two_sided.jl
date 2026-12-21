@@ -11,8 +11,10 @@
 # element edges form a band matrix with 7 diagonals (`schur_band`), factorized by a
 # banded LU.
 # The vertical operator is the one of Eq. (34) of the reference below, transformed by the
-# diagonal matrix of the norms `n = |Ja^3|` (see `copy_node_to_columns!` in
-# `jacobian_3d_gpu.jl`), with the unit contravariant direction `nu = Ja^3 / n`
+# diagonal matrix of the norms `n = |Ja^d|` of the contravariant vector of the vertical
+# reference coordinate (`d = 3` in 3D and `d = 2` in 2D, see `b2columns!` and
+# `columns2solution!` in `jacobian_gpu.jl`), with the unit contravariant direction
+# `nu = Ja^d / n`
 # (`compute_vertical_direction_and_norm`) and the metric factor `n / J`
 # (`compute_metric_factor`).
 # It conserves mass and mass-weighted potential temperature.
@@ -21,8 +23,15 @@
     JacobianVerticalTwoSided(; c = 340)
 
 Approximate Jacobian of the vertical dynamics (vertically propagating acoustic waves and
-gravity) of the [`CompressibleEulerPotentialTemperatureEquationsWithGravity3D`](@ref) on a
-[`P4estMeshCubedSphereTopography`](@ref), used as linear operator of linearly implicit time
+gravity) of the [`CompressibleEulerPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref), the
+[`CompressibleEulerEnergyEquations3D`](@ref), and the
+[`CompressibleEulerVectorInvariantEquations3D`](@ref) on a
+[`P4estMeshCubedSphereTopography`](@ref), and of the
+`CompressibleEulerPotentialTemperatureEquations2D` and the
+[`CompressibleEulerEnergyEquations2D`](@ref) on a two-dimensional `P4estMesh`
+whose second reference coordinate points upwards (e.g., a channel created with
+`P4estMesh(trees_per_dimension; ...)`), used as linear operator of linearly implicit time
 integration methods, i.e., Rosenbrock-W methods such as [`SSPRW32`](@ref) and linear IMEX
 methods such as [`ARS343`](@ref), for horizontally explicit, vertically implicit (HEVI)
 time integration, including the nested Schur-complement solver with the two-sided
@@ -44,10 +53,20 @@ interfaces and at the walls is the one of the LMARS flux with the constant speed
 `c`, also if the surface flux of the semidiscretization uses a local speed of sound (e.g.,
 [`flux_lmars_es`](@ref)), since the Jacobian only needs to approximate the right-hand side.
 For the same reason, the gravity term uses the constant gravitational acceleration `g` of
-the equations in the radial direction, projected onto the vertical direction, also if the
+the equations, projected onto the vertical direction, also if the
 geopotential of the semidiscretization yields a gravitational acceleration that varies with
-the height (e.g., `phi = -a^2 g / norm(x)` with the radius `a` of the Earth in
-[`initial_condition_baroclinic_instability`](@ref)).
+the height (e.g., `phi = g a (norm(x) - a) / norm(x)` with the radius `a` of the Earth in
+[`aux_field_gravity_earth`](@ref)).
+
+The Jacobian is the one of the potential temperature formulation, with the unknowns of the
+columns described below. For the other equations, it is transformed with the linearization
+of the change of variables between their variables and these unknowns at the solution at
+the beginning of the time step. For the
+[`CompressibleEulerVectorInvariantEquations3D`](@ref), the horizontal velocity instead of
+the horizontal momentum is treated explicitly, i.e., with `J = 0`. For the [`CompressibleEulerMoistPotentialTemperatureEquations3D`](@ref),
+the unknowns are the total density, the vertical momentum, and the virtual potential
+temperature density `rho_theta_v`, on which the pressure depends as on `rho_theta` for dry
+air, and the moisture variables are treated explicitly, i.e., with `J = 0`.
 
 ### Permutation
 The unknowns of a column are the density `rho`, the vertical momentum `rho_w`, i.e., the
@@ -58,9 +77,9 @@ degree `polydeg` (`M = polydeg + 1` LGL nodes), the unknowns are grouped, by var
 a small *local* block per element and a small *global* (edge) block shared by the whole
 column:
 
-* all `rho` DOFs of element 1 (nodes `1..M`), then
-* the `rho_theta` DOFs `2..M-1` of element 1 (interior only), then
-* the `rho_w` DOFs `2..M-1` of element 1 (interior only), then
+* all `rho` DOFs of element 1 (nodes `1, ..., M`), then
+* the `rho_theta` DOFs `2, ..., M-1` of element 1 (interior only), then
+* the `rho_w` DOFs `2, ..., M-1` of element 1 (interior only), then
 * ... (repeated, element by element) ...
 * finally, 4 edge DOFs per element, ordered element by element:
   `rho_theta_1, rho_w_1, rho_w_M, rho_theta_M`.
@@ -183,9 +202,14 @@ use one thread per node, and the independent work per element (forward eliminati
 back-substitution) uses one thread per `(column, element)`.
 
 !!! note
-    The mesh must not be refined, since the elements of a column must be consecutive
-    with the lowest layer first. For parallel meshes, the columns must be kept on one rank
-    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)).
+    The mesh must be refined uniformly (`initial_refinement_level` in
+    [`P4estMeshCubedSphereTopography`](@ref) or `P4estMesh`), since the layers of the
+    columns must be conforming. For parallel meshes, the columns must be kept on one rank
+    (`keep_columns_together = true` in [`P4estMeshCubedSphereTopography`](@ref)). In 2D,
+    the trees of a column must be connected through their faces in the second reference
+    coordinate without rotation, from a boundary at the bottom to a boundary at the top,
+    as in a `P4estMesh` created from the number of trees per dimension, and the mesh must
+    not be parallel, since its partition does not keep the columns on one rank.
 """
 struct JacobianVerticalTwoSided{RealT <: Real}
     speed_of_sound::RealT
@@ -199,7 +223,7 @@ struct JacobianVerticalTwoSidedCache{NLAYERS, NNODES, RealT <: Real, BackendType
                                      MatrixRealT <: DenseMatrix{RealT},
                                      ArrayRealT3 <: DenseArray{RealT, 3},
                                      ArrayRealT4 <: DenseArray{RealT, 4},
-                                     ArrayRealT5 <: DenseArray{RealT, 5},
+                                     NodeArrayRealT <: DenseArray{RealT},
                                      VectorInt <: DenseVector{Int},
                                      DerivativeMatrix <: AbstractMatrix{RealT}}
     ncolumns::Int
@@ -208,12 +232,14 @@ struct JacobianVerticalTwoSidedCache{NLAYERS, NNODES, RealT <: Real, BackendType
     # volume terms are part of `derivative_hat`
     inv_boundary_weight::RealT
     backend::BackendType # `KernelAbstractions.Backend` of the arrays
-    # Unit contravariant direction `nu` of the vertical reference coordinate (slots 1:3)
-    # and norm `n = |Ja^3|` (slot 4), laid out `[slot, i, j, k, element]`
-    vertical_direction_and_norm::ArrayRealT5
+    # Unit contravariant direction `nu` of the vertical reference coordinate and norm `n`
+    # of its contravariant vector, see `compute_vertical_direction_and_norm`, laid out as
+    # the node coordinates of Trixi.jl with the slot instead of the coordinate first
+    vertical_direction_and_norm::NodeArrayRealT
     # Metric factor `n / J`, `[column, node, layer]`
     metric_factor::ArrayRealT3
-    # Pointwise gravity `g (nu . r_hat)`, `[column, node, layer]`
+    # Pointwise gravity in the vertical direction, see `compute_gravity`,
+    # `[column, node, layer]`
     gravity::ArrayRealT3
     # Column and layer of every element to copy data to and from the columns
     horizontal_index_of_element::VectorInt
@@ -272,27 +298,31 @@ end
 
 function create_cache_jacobian(jacobian::JacobianVerticalTwoSided, semi, u_ode)
     (; mesh, equations, solver, cache) = semi
-    if !(equations isa CompressibleEulerPotentialTemperatureEquationsWithGravity3D)
+    if !(equations isa Union{CompressibleEulerPotentialTemperatureEquations3D,
+               CompressibleEulerMoistPotentialTemperatureEquations3D,
+               CompressibleEulerEnergyEquations3D,
+               CompressibleEulerVectorInvariantEquations3D,
+               CompressibleEulerPotentialTemperatureEquations2D,
+               CompressibleEulerEnergyEquations2D})
         throw(ArgumentError("`JacobianVerticalTwoSided` requires the " *
-                            "`CompressibleEulerPotentialTemperatureEquationsWithGravity3D`"))
+                            "`CompressibleEulerPotentialTemperatureEquations3D`, the " *
+                            "`CompressibleEulerMoistPotentialTemperatureEquations3D`, " *
+                            "the `CompressibleEulerEnergyEquations3D`, the " *
+                            "`CompressibleEulerVectorInvariantEquations3D`, the " *
+                            "`CompressibleEulerPotentialTemperatureEquations2D`, or the " *
+                            "`CompressibleEulerEnergyEquations2D`"))
     end
     nlayers_ = nlayers(mesh)
     nnodes_ = nnodes(solver)
     nelements_ = nelements(solver, cache)
-    # Compare the global numbers of elements and trees, since `nelements` is local to the
-    # MPI rank for parallel meshes
-    if Trixi.ncellsglobal(mesh) != Trixi.ntrees(mesh)
-        throw(ArgumentError("`JacobianVerticalTwoSided` requires a mesh " *
-                            "without refinement"))
-    end
-    ncolumns = nnodes_^2 * nelements_ ÷ nlayers_
+    ncolumns = nnodes_^(ndims(mesh) - 1) * nelements_ ÷ nlayers_
     RealT = eltype(cache.elements.node_coordinates)
 
     # The metric terms are computed on the CPU and moved to the storage type of the
     # semidiscretization
     storage = Trixi.storage_type(cache.elements)
-    check_vertical_ordering(nlayers_, semi)
-    index_maps = compute_element_index_maps(nlayers_, solver, cache)
+    index_maps = compute_element_index_maps(nlayers_, mesh, solver, cache)
+    check_vertical_ordering(nlayers_, semi, index_maps...)
     horizontal_index_of_element = Adapt.adapt(storage, index_maps[1])
     vertical_index_of_element = Adapt.adapt(storage, index_maps[2])
     vertical_direction_and_norm = Adapt.adapt(storage,
@@ -345,10 +375,10 @@ function update_jacobian!(jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
     (; backend, u_vertical) = jacobian
     u = wrap_array(u_ode, semi)
 
-    @trixi_timeit_ext backend timer() "copy state" copy_state_to_columns!(backend,
-                                                                          u_vertical,
-                                                                          u, jacobian,
-                                                                          semi)
+    @trixi_timeit_ext backend timer() "copy state" state2columns!(backend,
+                                                                  u_vertical,
+                                                                  u, jacobian,
+                                                                  semi)
     @trixi_timeit_ext backend timer() "fill Jacobian" fill_jacobian!(backend, jacobian,
                                                                      semi.equations,
                                                                      gamma_dt)
@@ -361,15 +391,17 @@ function update_jacobian!(jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
 end
 
 # Solve `(I / gamma_dt - J) x = b_ode` in place, see `jacobian.jl`
-function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, semi, gamma_dt)
+function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, u_ode, semi,
+                         gamma_dt)
     (; backend, u_vertical) = jacobian
     b = wrap_array(b_ode, semi)
+    u = wrap_array(u_ode, semi)
 
-    @trixi_timeit_ext backend timer() "copy right-hand side" copy_rhs_to_columns!(backend,
-                                                                                  u_vertical,
-                                                                                  b,
-                                                                                  jacobian,
-                                                                                  semi)
+    @trixi_timeit_ext backend timer() "copy right-hand side" b2columns!(backend,
+                                                                        u_vertical,
+                                                                        b, u,
+                                                                        jacobian,
+                                                                        semi)
 
     # Right-hand side of the condensed system, `schur_rhs = b_D - C * A^{-1} * b_A`
     @trixi_timeit_ext backend timer() "forward substitution" ldiv_interior_forward!(backend,
@@ -385,12 +417,12 @@ function solve_jacobian!(b_ode, jacobian::JacobianVerticalTwoSidedCache, semi, g
                                                                                       u_vertical,
                                                                                       gamma_dt)
 
-    @trixi_timeit_ext backend timer() "copy solution" copy_solution_from_columns!(backend,
-                                                                                  b,
-                                                                                  u_vertical,
-                                                                                  jacobian,
-                                                                                  semi,
-                                                                                  gamma_dt)
+    @trixi_timeit_ext backend timer() "copy solution" columns2solution!(backend,
+                                                                        b,
+                                                                        u_vertical, u,
+                                                                        jacobian,
+                                                                        semi,
+                                                                        gamma_dt)
 
     return nothing
 end
@@ -412,7 +444,7 @@ Base.@propagate_inbounds function fill_jacobian_per_element!(schur_element, schu
                                                              speed_of_sound,
                                                              inv_speed_of_sound,
                                                              inv_boundary_weight,
-                                                             dp_factor, dp_exponent,
+                                                             equations,
                                                              inv_gamma_dt, gamma_dt,
                                                              ::Val{NLAYERS},
                                                              ::Val{NNODES},
@@ -424,10 +456,9 @@ Base.@propagate_inbounds function fill_jacobian_per_element!(schur_element, schu
     # Index of the first of the 4 boundary unknowns of this layer in the condensed system
     index_boundary = (layer - 1) * 4 + 1
     for i in 1:NNODES
-        theta_element[i] = u_vertical[column, 3, i, layer] /
-                           u_vertical[column, 1, i, layer]
-        dp_drho_theta_element[i] = dp_factor *
-                                   u_vertical[column, 3, i, layer]^dp_exponent
+        u_vertical_node = get_column_node_vars(u_vertical, column, i, layer)
+        theta_element[i], dp_drho_theta_element[i] = hevi_pressure_derivative(u_vertical_node,
+                                                                              equations)
         theta[column, i, layer] = theta_element[i]
         dp_drho_theta[column, i, layer] = dp_drho_theta_element[i]
     end
@@ -568,8 +599,8 @@ end
                                                        @Const(derivative_hat),
                                                        speed_of_sound,
                                                        inv_speed_of_sound,
-                                                       inv_boundary_weight, dp_factor,
-                                                       dp_exponent, inv_gamma_dt,
+                                                       inv_boundary_weight, equations,
+                                                       inv_gamma_dt,
                                                        gamma_dt, ::Val{NLAYERS},
                                                        ::Val{NNODES}) where {NLAYERS,
                                                                              NNODES}
@@ -582,7 +613,7 @@ end
                                    theta_element, dp_drho_theta_element, u_vertical,
                                    metric_factor, gravity, derivative_hat,
                                    speed_of_sound, inv_speed_of_sound,
-                                   inv_boundary_weight, dp_factor, dp_exponent,
+                                   inv_boundary_weight, equations,
                                    inv_gamma_dt, gamma_dt, Val(NLAYERS), Val(NNODES),
                                    column, layer)
     end
@@ -596,8 +627,6 @@ function fill_jacobian!(backend::Backend, jacobian::JacobianVerticalTwoSidedCach
     speed_of_sound = jacobian.speed_of_sound
     nnodes_ = nnodes(jacobian)
     nlayers_ = nlayers(jacobian)
-    dp_factor = equations.gamma * equations.K
-    dp_exponent = equations.gamma - 1
     inv_speed_of_sound = inv(speed_of_sound)
     inv_gamma_dt = inv(gamma_dt)
     # Explicit bounds check, which allows us to assume inbounds access in the kernel
@@ -609,7 +638,7 @@ function fill_jacobian!(backend::Backend, jacobian::JacobianVerticalTwoSidedCach
     kernel! = fill_jacobian_KAkernel!(backend)
     kernel!(schur_element, schur_band, theta, dp_drho_theta, u_vertical, metric_factor,
             gravity, derivative_hat, speed_of_sound, inv_speed_of_sound,
-            inv_boundary_weight, dp_factor, dp_exponent, inv_gamma_dt, gamma_dt,
+            inv_boundary_weight, equations, inv_gamma_dt, gamma_dt,
             Val(nlayers_), Val(nnodes_);
             ndrange = ncolumns, column_kernel_workgroupsize()...)
     return nothing
@@ -812,8 +841,8 @@ Base.@propagate_inbounds function eliminate_interior_per_element!(x_rho_theta, x
 end
 
 # Add `-C A^{-1} b` of the column `b` of `B` of the boundary unknown `index_local` of
-# element `layer` to `schur_band`. On entry, `x_rho`, `x_rho_theta`, and `x_rho_w` are set up
-# as described in `eliminate_interior_per_element!` by the caller
+# element `layer` to `schur_band`. On entry, `x_rho`, `x_rho_theta`, and `x_rho_w` are set
+# up as described in `eliminate_interior_per_element!` by the caller
 # (`schur_complement_boundary_per_element!`), which skips the terms that vanish for the
 # columns of `rho_theta`.
 Base.@propagate_inbounds function schur_complement_boundary_unknown!(schur_band, x_rho,
@@ -987,10 +1016,9 @@ end
 # where `A` is the block of the interior and `D` the block of the boundary degrees of
 # freedom
 
-# Entries of `schur_rhs` of element `layer` of the column `column`, following the
-# implementation in CGDycore.jl by Oswald Knoth
-# (https://github.com/CliMA/CGDycore.jl). `x_rho`, `x_rho_theta`, and `x_rho_w` hold the
-# components of `A^{-1} b_A` of the three variables, see `eliminate_interior_per_element!`.
+# Entries of `schur_rhs` of element `layer` of the column `column`. `x_rho`,
+# `x_rho_theta`, and `x_rho_w` hold the components of `A^{-1} b_A` of the three variables,
+# see `eliminate_interior_per_element!`.
 Base.@propagate_inbounds function ldiv_interior_forward_per_element!(schur_rhs, x_rho,
                                                                      x_rho_theta,
                                                                      x_rho_w,
@@ -1272,7 +1300,8 @@ end
 
 ###############################################################################
 # Dense LU factorization and solve of the local Schur complement `S_e` of one element
-# (indexed `[column, i, j, layer]`, `N = nnodes - 2`)
+# (indexed `[column, i, j, layer]`, `N = nnodes - 2`, or `N = nnodes - 1` for the
+# factorization in `jacobian_one_sided.jl`)
 Base.@propagate_inbounds function lu_dense!(A, ::Val{N}, column, layer) where {N}
     for j in 1:(N - 1)
         # One division and `N - j` multiplications instead of `N - j` divisions

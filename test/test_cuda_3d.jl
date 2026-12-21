@@ -12,20 +12,18 @@ end
                                  "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
                         # Expected errors similar to reference on CPU
                         l2=[
-                            0.0005231487476660257,
-                            0.01697962311431438,
-                            0.015947211723936594,
-                            0.016561823433691548,
-                            0.14232904565449617,
-                            98.99596252593312
+                            0.003042189208693498,
+                            0.06664145468972879,
+                            0.06745548565903149,
+                            0.028456087471363137,
+                            0.8158849815091598
                         ],
                         linf=[
-                            0.004219636209495059,
-                            1.1709300104924298,
-                            0.6920569865271409,
-                            1.1056507865964287,
-                            0.9997828853548185,
-                            333.1178018152714
+                            0.01873710854714261,
+                            0.7992208722270513,
+                            1.2542777716064495,
+                            1.0854865633866284,
+                            4.77299191934992
                         ],
                         tspan=(0.0, 20.0), trees_per_cube_face=(2, 2),
                         storage_type=CuArray)
@@ -45,6 +43,7 @@ end
     @test Trixi.storage_type(semi.cache.interfaces) === CuArray
     @test Trixi.storage_type(semi.cache.boundaries) === CuArray
     @test Trixi.storage_type(semi.cache.mortars) === CuArray
+    @test semi.cache.aux_vars.aux isa CuArray
 
     # Ensure that the RHS computation overwrites existing data in `du` correctly.
     u_ode = copy(ode.u0)
@@ -62,18 +61,16 @@ end
     using CUDA
     @test_trixi_include(joinpath(EXAMPLES_DIR,
                                  "elixir_potential_temperature_baroclinic_instability_turbo.jl"),
-                        l2=Float32[0.00052923214,
-                                   0.017052146,
-                                   0.01605738,
-                                   0.016616695,
-                                   0.14386448,
-                                   101.35988],
-                        linf=Float32[0.0044720173,
-                                     1.1709296,
-                                     0.695263,
-                                     1.1052238,
-                                     1.0602722,
-                                     380.0],
+                        l2=Float32[0.0030434907,
+                                   0.066690765,
+                                   0.06750743,
+                                   0.028488727,
+                                   0.81622857],
+                        linf=Float32[0.018927574,
+                                     0.7999214,
+                                     1.2551441,
+                                     1.0855689,
+                                     4.8206787],
                         tspan=(0.0, 20.0), trees_per_cube_face=(2, 2),
                         RealT_for_test_tolerances=Float32,
                         rtol=1.0f-3,
@@ -95,6 +92,7 @@ end
     @test Trixi.storage_type(semi.cache.interfaces) === CuArray
     @test Trixi.storage_type(semi.cache.boundaries) === CuArray
     @test Trixi.storage_type(semi.cache.mortars) === CuArray
+    @test semi.cache.aux_vars.aux isa CuArray{Float32}
 
     # Ensure that the RHS computation overwrites existing data in `du` correctly.
     u_ode = copy(ode.u0)
@@ -118,16 +116,14 @@ end
                             0.05144411394023726,
                             0.05238807358575555,
                             0.012609443441337428,
-                            0.8067575925333563,
-                            570.8566086563927
+                            0.8067575925333563
                         ],
                         linf=[
                             0.021751907036954288,
                             0.8297225783677513,
                             1.2589734934841315,
                             0.9103791727770297,
-                            4.833051748224818,
-                            1704.147344700992
+                            4.833051748224818
                         ],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
                         dt=20,
@@ -150,6 +146,7 @@ end
     @test Trixi.storage_type(semi.cache.interfaces) === CuArray
     @test Trixi.storage_type(semi.cache.boundaries) === CuArray
     @test Trixi.storage_type(semi.cache.mortars) === CuArray
+    @test semi.cache.aux_vars.aux isa CuArray
 
     # Ensure that the RHS computation overwrites existing data in `du` correctly.
     u_ode = copy(ode.u0)
@@ -157,6 +154,37 @@ end
     fill!(du_ode, convert(eltype(du_ode), NaN))
     Trixi.rhs_hyperbolic!(du_ode, u_ode, semi, first(ode.tspan))
     @test all(isfinite, du_ode)
+end
+
+@testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability JacobianVerticalOneSided Float64 / CUDA" setup=[
+    Setup,
+    CUDA3DExamples
+] tags=[:CUDA] begin
+    # Using CUDA inside the testitem since otherwise the bindings are hidden by the anonymous modules
+    using CUDA
+    @test_trixi_include(joinpath(EXAMPLES_DIR,
+                                 "elixir_potential_temperature_baroclinic_instability.jl"),
+                        # Same reference values as on CPU with `JacobianVerticalTwoSided`
+                        l2=[
+                            0.0030320086112184466,
+                            0.05144411394023726,
+                            0.05238807358575555,
+                            0.012609443441337428,
+                            0.8067575925333563
+                        ],
+                        linf=[
+                            0.021751907036954288,
+                            0.8297225783677513,
+                            1.2589734934841315,
+                            0.9103791727770297,
+                            4.833051748224818
+                        ],
+                        tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
+                        dt=20, jacobian=JacobianVerticalOneSided(c = 340),
+                        storage_type=CuArray)
+    # The stages of the Rosenbrock-W method and the vertical Jacobian run on the GPU
+    @test Trixi.trixi_backend(ode.u0) isa CUDABackend
+    @test ode.u0 isa CuArray
 end
 
 @testitem "CUDA 3D: elixir_potential_temperature_baroclinic_instability Float32 / CUDA" setup=[
@@ -172,14 +200,12 @@ end
                                    0.051523436,
                                    0.05246645,
                                    0.012602088,
-                                   0.807088,
-                                   570.9487],
+                                   0.807088],
                         linf=Float32[0.021747112,
                                      0.8327257,
                                      1.2596467,
                                      0.91195524,
-                                     4.8730164,
-                                     1748.0],
+                                     4.8730164],
                         tspan=(0.0, 0.01 * SECONDS_PER_DAY), trees_per_cube_face=(2, 2),
                         dt=20,
                         RealT_for_test_tolerances=Float32,
@@ -207,6 +233,7 @@ end
     @test Trixi.storage_type(semi.cache.interfaces) === CuArray
     @test Trixi.storage_type(semi.cache.boundaries) === CuArray
     @test Trixi.storage_type(semi.cache.mortars) === CuArray
+    @test semi.cache.aux_vars.aux isa CuArray{Float32}
 
     # Ensure that the RHS computation overwrites existing data in `du` correctly.
     u_ode = copy(ode.u0)

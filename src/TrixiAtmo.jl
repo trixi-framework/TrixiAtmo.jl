@@ -51,8 +51,8 @@ else
     const derivative_discontinuity! = SciMLBase.u_modified!
 end
 using DataStructures: BinaryHeap, FasterForward
-using KernelAbstractions: KernelAbstractions, @kernel, @index, @Const, @private, Backend,
-                          get_backend
+using KernelAbstractions: KernelAbstractions, @kernel, @index, @Const, @private, Backend, get_backend
+using StaticArrays: MVector, MMatrix
 using Adapt: Adapt
 using Trixi: wrap_array, get_node_coords, get_contravariant_vector
 
@@ -67,6 +67,7 @@ include("solvers/solvers.jl")
 include("callbacks_step/callbacks_step.jl")
 include("callbacks_stage/callbacks_stage.jl")
 include("time_integration/time_integration.jl")
+include("visualization/visualization.jl")
 
 export CompressibleMoistEulerEquations2D,
        CompressibleRainyEulerEquations2D,
@@ -76,19 +77,19 @@ export CompressibleMoistEulerEquations2D,
        CompressibleEulerPotentialTemperatureEquations1D,
        CompressibleEulerPotentialTemperatureEquations2D,
        CompressibleEulerPotentialTemperatureEquations3D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity1D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity2D,
-       CompressibleEulerPotentialTemperatureEquationsWithGravity3D,
-       CompressibleEulerEnergyEquationsWithGravity2D,
-       CompressibleEulerEnergyEquationsWithGravity3D,
-       CompressibleEulerInternalEnergyEquationsWithGravity2D,
-       CompressibleEulerVectorInvariantEquationsWithGravity3D
+       CompressibleEulerMoistPotentialTemperatureEquations3D,
+       KesslerMicrophysics,
+       CompressibleEulerEnergyEquations2D,
+       CompressibleEulerTotalEnergyEquations2D,
+       CompressibleEulerEnergyEquations3D,
+       CompressibleEulerInternalEnergyEquations2D,
+       CompressibleEulerVectorInvariantEquations3D
 
 export GlobalCartesianCoordinates, GlobalSphericalCoordinates
 
 export NonlinearSolveDG
 
-export JacobianVerticalTwoSided
+export JacobianVerticalTwoSided, JacobianVerticalOneSided
 export SSPRW32, ROS2, ARK2, ARS232, ARS343
 
 export flux_chandrashekar, FluxLMARS
@@ -102,7 +103,8 @@ export flux_nonconservative_zeros, flux_nonconservative_ec,
        flux_ec_rain, flux_LMARS, flux_nonconservative_es, flux_conservative_es,
        flux_conservative_etec, flux_nonconservative_etec
 
-export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es
+export flux_lmars_combined, flux_kennedy_gruber_souza_etal, flux_lmars_es,
+       flux_etec_artiano_etal
 
 export source_terms_lagrange_multiplier, clean_solution_lagrange_multiplier!
 
@@ -126,11 +128,15 @@ export initial_condition_gaussian, initial_condition_geostrophic_balance,
 
 export initial_condition_adiabatic, initial_condition_gravity_waves,
        initial_condition_baroclinic_instability, initial_condition_isothermal,
-       initial_condition_vortex_shedding
+       initial_condition_vortex_shedding, initial_condition_moist_baroclinic_instability
+
+export aux_field_gravity_earth, aux_field_gravity_small_earth
+
+export aux_field_gravity
 
 export boundary_condition_horizontal_slip_wall
 
-export source_terms_coriolis_small_earth
+export source_terms_coriolis_small_earth, source_terms_microphysics
 
 export MountainWaveSetup, SchärMountain, WitchOfAgnesi, terrain_following_faces
 
@@ -142,6 +148,11 @@ export AtmosphereLayers, AtmosphereLayersRainyBubble
 
 export P4estMeshCubedSphereTopography, GalChen, Sleve
 
+export ndynamicvariables, nmoisturevariables, nturbulencevariables,
+       eachdynamicvariable, eachmoisturevariable, eachturbulencevariable
+
 export examples_dir
+
+export PlotDataShell, LonLat
 
 end # module TrixiAtmo
