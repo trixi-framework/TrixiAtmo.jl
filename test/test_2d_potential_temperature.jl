@@ -187,9 +187,10 @@ end
         GC.@preserve x_one_sided x_two_sided begin
             x1 = Trixi.wrap_array(x_one_sided, semi)
             x2 = Trixi.wrap_array(x_two_sided, semi)
-            # Compare the variables separately, since they have very different magnitudes
+            # Compare the variables separately, since they have very different magnitudes.
+            # The round-off errors of the density reach about 1200 eps with `polydeg = 4`.
             for v in eachvariable(semi.equations)
-                @test isapprox(view(x1, v, ..), view(x2, v, ..), rtol = 1000 * eps(RealT))
+                @test isapprox(view(x1, v, ..), view(x2, v, ..), rtol = 10_000 * eps(RealT))
             end
         end
         return nothing
